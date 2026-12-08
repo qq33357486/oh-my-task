@@ -6,14 +6,14 @@
 
 **现在的样子**（2026-12-09 读代码核实）：
 
-- 入口页和使用说明共用 `app/src/landing/landing.css`：深色，底色 `#070b18`，品牌蓝 `#2f54eb → #85a5ff`。放大的做法是一个变量：`--u` 是「小样里的 1 像素」，等于 `min(100vw / 1280, 100vh / 720)`；读的文字用 `--b`，最多 2px。使用说明那一段（`.gd`，第 735 行起）自己又定义了一遍这三个变量，正文里引用了 67 处，滚动条颜色写死成 `#3d4666 #0b1024`；那一段里没有直接写 `vw`、`vh` 的尺寸（只有一处按容器宽度算的 `cqw`，不受放大影响）。
-- 进了项目以后是 antd 默认的浅色：`app/src/main.tsx` 的 ConfigProvider 只设了 `colorPrimary: '#2f54eb'`；`app/src/index.css` 里写死了浅色（body `#f5f6f8`、页眉 `#fff` 等），第 12 行有 `min-height: 100vh`。
+- 入口页和使用说明共用 `app/src/landing/landing.css`：深色，底色 `#070b18`，品牌蓝 `#2f54eb → #85a5ff`。放大的做法是一个变量：`--u` 是「小样里的 1 像素」，等于 `min(100vw / 1280, 100vh / 720)`；读的文字用 `--b`，最多 2px。使用说明那一段（`.gd`，第 735 行起）自己又定义了一遍这三个变量，正文里引用了 65 处，滚动条颜色写死成 `#3d4666 #0b1024`；那一段里没有直接写 `vw`、`vh` 的尺寸（只有一处按容器宽度算的 `cqw`，不受放大影响）。
+- 进了项目以后是 antd 默认的浅色：`app/src/main.tsx` 的 ConfigProvider 只设了 `colorPrimary: '#2f54eb'`；`app/src/index.css` 里写死了浅色（body `#f5f6f8`、页眉 `#fff` 等），第 12 行有 `min-height: 100vh`，页眉是 `height: 56px`、不换行。
 - `app/src/App.tsx`：`isBare(view)` 判断是不是入口页。一个 `useEffect` 在入口页时把根元素的 `colorScheme` 设成 `dark`、设 `scrollbarColor`、把 body 底色设成 `#070b18`，离开入口页时恢复。
 - 页眉 `app/src/components/Header.tsx`：品牌、项目名（`.app-header__project`）、「有更新」「刷新」「使用说明」「切换目录 ▾」。「有更新」点下去是 `modal.confirm`，项目里已经用了 `<AntApp>` 和 `Modal.useModal()`。
 - 看板 `Board.tsx`：`COLUMNS`（`lib/stage.ts`）四列并排，`board__column--waiting` 高亮，空列用 antd 的 `Empty`，已归档一列默认收起。`TaskCard.tsx`：没有 `tasks.md` 时进度显示「—」。
 - 卡片详情 `TaskDetail.tsx`：antd 的 `Drawer size={720}`，原文用 antd 的 `Collapse` 折叠。
 - 使用说明 `UsageGuide.tsx`：看板的小样从 `guide.board.columns`（四个名字）和 `guide.board.hot` 画出来，是装饰（`aria-hidden`）。这两个字段在 `copy.test.ts` 的期望文字里。
-- 测试环境：`app/src/test/setup.ts` 把 `window.matchMedia` 换成一个固定的替身（永远「系统不是深色」）。`StageLoop.test.tsx` 里有「单个测试里再换一次」的写法。
+- 测试环境：`app/src/test/setup.ts` 把 `window.matchMedia` 换成一个固定的替身（永远「系统不是深色」）。`StageLoop.test.tsx` 里有「单个测试里再换一次」的写法。`App.fix.test.tsx` 第 109 行靠 `[data-column="…"]` 找列。
 - 浏览器存储出错时的兜底做法已有先例：`app/src/lib/recents.ts` 存储通过参数注入，取 `localStorage` 那一步也包在 try 里（`工具开发.md` 常见错误里有这一条）。
 
 **实跑核实的事实**（2026-12-09，antd 6.7.2、React 19.3.1、`@rc-component/trigger` 3.10.1、Edge 158.0.4370.61 内核）：
@@ -25,8 +25,8 @@
    |---|---|---|
    | `colorPrimary`（种子 `#2f54eb`） | `#2b4acb` | `#2f54eb` |
    | `colorInfo`、`colorLink`（不设种子） | `#1668dc` | `#1677ff` |
-   | `colorError` | `#dc4446` | `#ff4d4f` |
-   | `borderRadius` | 6 | 6 |
+   | `colorError`（不设种子） | `#dc4446` | `#ff4d4f` |
+   | `borderRadius`（种子 12）推出来的 | 大 14、小 6 | 大 14、小 6 |
    | `fontSize` / `controlHeight` | 14 / 32 | 14 / 32 |
 
    `colorInfo`、`colorLink` 不设种子就是 antd 自己的蓝，不是品牌蓝，所以两个都要设。
@@ -40,11 +40,12 @@
    | 2 | 齐，间隔 4 | 铺满 | 铺满 | 窗口宽 × 2（出横向滚动条） | 104 | 1920×1080 时占满；3840×2160 时左右各留 592.5 |
 
    - 抽屉宽 720 时，量的结果 720 × 倍数。滚动条宽一直是 15，不随倍数变。
-   - `getBoundingClientRect()` 量出来是放大以后的数，`offsetWidth` 是放大以前的。antd 的库不认 `zoom`（源码里没有这个字），但对得齐。
+   - `getBoundingClientRect()` 量出来是放大以后的数，`offsetWidth` 是放大以前的。antd 的库里没有处理 CSS `zoom` 属性的代码（搜到的只有动画名 `zoomIn`、`zoomOut` 和图片预览的手势缩放），但对得齐。
    - 结论：放大可行。进了项目的样式里**不能用 `vw`、`vh`**（会被再乘一遍倍数），要放大多少由 `zoom` 一个说了算。
 4. **jsdom 认 `zoom`**：`body.style.zoom = '1.5'` 读得回来，测试里可以断言。
-5. **`zoom` 的浏览器支持**：MDN 记的是 Baseline「广泛可用」，2024 年 5 月起各大浏览器都有。本工具只在电脑上的 Chrome、Edge 里能用（别的浏览器只显示一句提示），所以够用。
-6. **对比度**（WCAG 的算法，实算，详见第 4 条）：小样浅色里的第三档文字 `#6f7590` 在页面底色上只有 4.14，不够 4.5。换成 `#676d86` 是 4.65，卡片上 5.03。其余各组都在 4.5 以上。
+5. **`zoom` 的浏览器支持**：MDN 记的是 Baseline「广泛可用」，2024 年 5 月起各大浏览器都有（各浏览器的版本表这次没取到）。本工具只在电脑上的 Chrome、Edge 里能用（别的浏览器只显示一句提示），所以够用。
+6. **对比度**（WCAG 的算法，2026-12-09 把第 4 条整套颜色逐处实算，做法和结果见第 4 条）。小样原样有四处不到 4.5：主按钮和方块上的白字（渐变浅的那一端，深色 2.38、浅色 3.03）、浅色项目名的最后一截（2.76）、出错的红色当文字用（浅色在白底上 3.27、深色 4.34）、浅色第三档文字（页面底色上 4.14）。为此改了几个值，全表最低是 4.62。
+7. **antd 6 的提示框（Alert）**（2026-12-09 看 `antd/es/alert/style/index.js`）：标题用 `colorTextHeading`，正文用 `colorText`；状态色只用在底色、边线和图标上。`colorErrorBg` 这类底色是不透明的实色，由种子经 antd 的调色算法算出来，不是按透明度叠的淡色。种子变了底色跟着变，种子取深了底色会发灰（把 `colorWarning` 设成 `#874d00`，底色成了 `#c7c2b3`）。深色算法下文字色也不是种子本身（种子 `#ff7875` 算出来是 `#dc6966`）。所以状态色只设 `colorError`，别的对比度测试里用探针读实际令牌再算。
 
 **小样在哪**：在本机会话的可视化目录里，不在仓库：
 
@@ -54,7 +55,7 @@ C:\Users\limen\.zcode\v2\visualizations\0e3f5caacf994b030931735f1743cafe3308e3b7
   djtask-color-schemes.html           第一轮的四套候选，不照它做
 ```
 
-小样是给人看样子用的。观感、颜色、尺寸照小样；下面这几处**不照搬**，按本文件的决定来：小样里的 `vw`（放大交给第 9 条）、窄屏断点 620（用 768）、已归档展开后的样子（用卡片，见 proposal「定下的几条」第 9 条）。实现用 React 组件重写，不把小样的源文件搬进仓库。小样的会话目录以后可能被清掉，所以定稿的数都抄在本文件里。
+小样是给人看样子用的。观感、颜色、尺寸照小样；下面这几处**不照搬**，按本文件的决定来：小样里的 `vw`（放大交给第 9 条）、窄屏断点 620（用 768）、已归档展开后的样子（用卡片，见 proposal「定下的几条」第 9 条）、为对比度改的几个颜色（第 4 条末尾列了）。实现用 React 组件重写，不把小样的源文件搬进仓库。小样的会话目录以后可能被清掉，所以定稿的数都抄在本文件里。
 
 **OpenSpec 2.1.1**（2026-12-09 建这个任务夹时试过的三条）：
 
@@ -93,7 +94,7 @@ export function readMode(storage: StorageLike | null): Mode;     // 读不出来
 export function writeMode(storage: StorageLike | null, mode: Mode): void; // 写不进去不抛错
 ```
 
-- 结果写在 `<html>` 的 `data-look` 上（`dark` 或 `light`）。自己的 CSS 全靠它切换；`color-scheme` 跟着设，深色时浏览器自己的表单控件也用深色。
+- 结果写在 `<html>` 的 `data-look` 上（`dark` 或 `light`），自己的 CSS 全靠它切换。这不是长期决策：换个写法只动一个函数和一处样式，不难改回去。
 - React 这边是 `app/src/theme/useLook.ts`，用 `useSyncExternalStore`：听 `matchMedia('(prefers-color-scheme: dark)')` 的 `change`，读、写都走上面的纯函数。存储从最外层包起：连取 `window.localStorage` 这一步都可能抛错，照 `recents.ts` 的做法。
 - antd 在 `main.tsx` 里跟着换：`theme` 永远是一个对象（不要在「对象」和「没有」之间切，那样组件会整个重新挂载），里面是 `algorithm`（深色用 `theme.darkAlgorithm`，浅色用 `theme.defaultAlgorithm`）和第 4 条的种子。
 - **为什么不用现成的主题库**：人定了不引入（『其他：是』）。这件事的逻辑只有一个函数，`next-themes` 那类库防闪的那一半是绑着 Next.js 的，在这里用不上。
@@ -102,16 +103,16 @@ export function writeMode(storage: StorageLike | null, mode: Mode): void; // 写
 ### 2. 打开不闪：`index.html` 里一段内联脚本
 
 - 放在 `<head>` 里、加载应用的模块脚本之前。给它一个 `id`，测试靠这个 `id` 找到它。
-- 做三件事：读 `omt.lightDark`；按系统的深浅定出现在是深还是浅；写 `<html>` 的 `data-look` 和 `color-scheme`。
+- 做四件事：读 `omt.lightDark`；按系统的深浅定出现在是深还是浅；把结果写进 `<html>` 的 `data-look`；把 `colorScheme` 内联写在 `<html>` 上。
 - 规矩：只用最老的几个接口（`localStorage`、`matchMedia`）；每一步都包在 try 里，任何一步出错都停在同一处（按「跟随系统」算）。它不是模块脚本，构建时 Vite 原样保留、位置不动（2026-12-09 实跑：构建出来的 `index.html` 里它还在 `<head>` 内、模块脚本之前）。
-- **脚本没跑以前，页面默认是深色**：`index.css` 的默认值就是深色那一套，`html`、`body` 的底色是入口页的 `#070b18`。这样停在入口页时不会先白一下。
+- **脚本没跑以前，页面默认是深色**：`index.css` 的默认值就是深色那一套，`html`、`body` 的底色是入口页的 `#070b18`，不看 `data-look`。这样停在入口页时不会先白一下。
 - **两份逻辑怎么保持一致**：`app/src/theme/boot.test.ts` 把 `index.html` 里那段脚本的原文抠出来，在 jsdom 里跑，和 `resolveLook` 的表逐行比。抠不到脚本（一条都没找到）要报错，不算通过。
 - React 第一次画出来就是那一档：测试照 `工具开发.md` 的做法，包一层组件，在应用画以前把 `<html>` 上的属性和第一帧的底色记下来再断言。
 
 ### 3. 页面上的「深浅开关」用 antd 的 `Segmented`
 
 - 三个选项依次是「跟随系统」「浅色」「深色」，用 `useLook()` 的值，点一下就写。
-- 选中哪一档、键盘怎么操作，交给 antd。样子用 `components.Segmented` 的令牌调成小样的：胶囊形、26 高、12 号字。
+- 选中哪一档、键盘怎么操作，交给 antd。样子用 `components.Segmented` 的令牌调成小样的：胶囊形、26 高、12 号字，轨道是不透明的 `--seg-track`，选中的那一档是 `--seg-on`。
 - **为什么不用三个自己写的按钮**：键盘、读屏的名字都要自己补；antd 这个组件本来就有。
 - 三个选项前的小图标（显示器、太阳、月亮）：项目里没有图标库，也不新增依赖（『其他：是』），用三个内联的小 SVG，各十几笔。小样里其它按钮本来就没有图标；「切换目录」后面的小箭头照旧用现在那个字符。
 
@@ -119,7 +120,7 @@ export function writeMode(storage: StorageLike | null, mode: Mode): void; // 写
 
 出处：『Q4：柔光』『Q11：蓝』『Q12：行』。`Q11` 的「蓝」是入口页的品牌蓝：方块、主按钮、进度线、点亮的那一条都用它。
 
-自己的样式用 CSS 变量。深色是默认值，写在 `:root` 上；浅色写在 `:root[data-look='light']` 上。下表左列是变量名，中、右两列是值。
+自己的样式用 CSS 变量。深色是默认值，写在 `:root` 上；浅色写在 `:root[data-look='light']` 上。下表左列是变量名，中、右两列是值。标「改」的是为了文字对比度和小样不一样的（见本条末尾）。
 
 | 变量 | 深色 | 浅色 |
 |---|---|---|
@@ -128,24 +129,26 @@ export function writeMode(storage: StorageLike | null, mode: Mode): void; // 写
 | `--bar`（页眉） | `rgba(12,14,22,.62)` | `rgba(255,255,255,.66)` |
 | `--bar-line` | `rgba(255,255,255,.08)` | `rgba(20,24,50,.08)` |
 | `--surface`（面板） | `rgba(255,255,255,.045)` | `rgba(255,255,255,.72)` |
-| `--surface-2`（卡片、按钮） | `rgba(255,255,255,.07)` | `rgba(255,255,255,.85)` |
+| `--surface-2`（卡片） | `rgba(255,255,255,.07)` | `rgba(255,255,255,.85)` |
 | `--surface-3`（按下去） | `rgba(255,255,255,.11)` | `#ffffff` |
+| `--btn-bg`（按钮、开关的底，不透明；改） | `#161928` | `#ffffff` |
 | `--line` | `rgba(255,255,255,.09)` | `rgba(20,24,50,.09)` |
 | `--line-strong` | `rgba(255,255,255,.16)` | `rgba(20,24,50,.16)` |
 | `--ink`（正文） | `#f4f6fb` | `#15182b` |
 | `--ink-2`（次要） | `#aab1c6` | `#575d79` |
-| `--ink-3`（第三档） | `#8c94ab` | `#676d86`（小样是 `#6f7590`，为了对比度加深了） |
-| `--accent` | `#85a5ff` | `#2f54eb` |
+| `--ink-3`（第三档；改） | `#969eb5`（小样 `#8c94ab`） | `#676d86`（小样 `#6f7590`） |
+| `--accent`（线、边框、进度线；不当文字用） | `#85a5ff` | `#2f54eb` |
 | `--accent-deep` | `#2f54eb` | `#2f54eb` |
-| `--accent-strong` | `#a9bfff` | `#2443c7` |
-| `--grad`（方块、主按钮） | `linear-gradient(135deg,#2f54eb 0%,#85a5ff 100%)` | `linear-gradient(135deg,#2f54eb 0%,#6f8dff 100%)` |
+| `--accent-strong`（浅色里直接放在页面底色上的强调色文字） | `#a9bfff` | `#2443c7` |
+| `--grad`（方块、主按钮；改） | `linear-gradient(135deg,#2f54eb 0%,#4459f0 100%)` | 相同 |
 | `--mark-glow` | `rgba(47,84,235,.5)` | `rgba(47,84,235,.32)` |
-| `--name-grad`（项目名） | `linear-gradient(100deg,#b7c6ff 0%,#85a5ff 45%,#6f8dff 100%)` | `linear-gradient(100deg,#1a2a80 0%,#2f54eb 55%,#6f8dff 100%)` |
+| `--name-grad`（项目名；改） | `linear-gradient(100deg,#b7c6ff 0%,#85a5ff 45%,#7f9aff 100%)` | `linear-gradient(100deg,#1a2a80 0%,#2a48d8 55%,#3a4be0 100%)` |
 | `--lit-bg`、`--lit-line`、`--lit-ink`（等你验收那一条） | `rgba(47,84,235,.2)`、`#5b7cff`、`#a9bfff` | `rgba(47,84,235,.1)`、`#2f54eb`、`#2443c7` |
 | `--lit-glow` | `0 16px 44px rgba(47,84,235,.4)` | `0 16px 44px rgba(47,84,235,.2)` |
 | `--card-lit-bg` | `rgba(47,84,235,.16)` | `rgba(255,255,255,.92)` |
 | `--track`（进度线的轨道） | `rgba(255,255,255,.1)` | `rgba(20,24,50,.08)` |
 | `--chip`（数字的小圆牌、标签） | `rgba(255,255,255,.07)` | `rgba(20,24,50,.06)` |
+| `--seg-track`（开关的轨道，不透明；改） | `#161928` | `#eef0f8` |
 | `--seg-on`、`--seg-shadow`（开关选中的那档） | `rgba(255,255,255,.12)`、`inset 0 1px 0 rgba(255,255,255,.1)` | `#ffffff`、`0 2px 8px rgba(20,24,50,.12)` |
 | `--callout-bg`、`--callout-line`、`--callout-ink`（详情里的提醒框） | `rgba(47,84,235,.22)`、`rgba(133,165,255,.45)`、`#e8edff` | `rgba(47,84,235,.1)`、`#9db0ff`、`#1c2f8a` |
 | `--drawer-bg`、`--mask` | `rgba(16,18,28,.94)`、`rgba(4,6,14,.55)` | `rgba(255,255,255,.95)`、`rgba(20,24,50,.32)` |
@@ -160,25 +163,48 @@ export function writeMode(storage: StorageLike | null, mode: Mode): void; // 写
 | `--btn-r` | `999px` | 按钮、开关 |
 | `--glass` | `blur(16px) saturate(140%)` | 页眉、两组、抽屉 |
 
-antd 的种子，按上面事实 2 那张表核过：
+antd 的种子，按「事实 2」核过的：
 
 | 种子 | 深色 | 浅色 |
 |---|---|---|
 | `colorPrimary` | `#2f54eb` | `#2f54eb` |
 | `colorInfo`、`colorLink` | `#85a5ff` | `#2f54eb` |
+| `colorError`（当文字用的只有「重试」那种危险按钮和我们自己写的两处红字） | `#ff7875`（算出来 `#dc6966`） | `#cf1322` |
 | `colorBgLayout` | `#0a0c14` | `#f3f4f9` |
 | `colorBgContainer` | `#12141d` | `#ffffff` |
 | `colorBgElevated` | `#1a1d29` | `#ffffff` |
 | `colorText` | `#f4f6fb` | `#15182b` |
 | `colorTextSecondary` | `#aab1c6` | `#575d79` |
-| `colorTextTertiary` | `#8c94ab` | `#676d86` |
+| `colorTextTertiary` | `#969eb5` | `#676d86` |
 | `colorBorder`、`colorBorderSecondary` | `rgba(255,255,255,.16)`、`rgba(255,255,255,.09)` | `rgba(20,24,50,.16)`、`rgba(20,24,50,.09)` |
-| `borderRadius` | `12`（实算推出来大圆角 14、小圆角 6） | `12` |
+| `borderRadius` | `12` | `12` |
 | `fontFamily` | 和 `landing.css` 第 24 行那一段相同 | 相同 |
 
-另外用 `components` 单独调两处：`Button` 的圆角都是 `999`；`Segmented` 照第 3 条。`colorError` 这些不设，用 antd 算出来的。
+`colorWarning`、`colorSuccess` 不设：antd 6 里它们不当文字用（事实 7），设了底色反而发灰。另外用 `components` 单独调两处：`Button` 的圆角都是 `999`；`Segmented` 照第 3 条。
 
-对比度测试 `app/src/theme/contrast.test.ts` 是表驱动的：每一行是「前景、底色、算出来的比值不小于 4.5」。底色带透明度的，先按小样的叠法算成实色再比（深色的卡片是 `#1b1d24`、面板 `#15171f`、亮的那一条 `#111a3f`；浅色的卡片 `#fdfdfe`、面板 `#fcfcfd`、亮的那一条 `#dfe4f8`）。实算的最低一组是浅色第三档文字在页面底色上，4.65。
+**对比度怎么算**（规格「文字看得清」的算法）：
+
+- 每一处文字，按它实际压着的底色算；底色带透明度的，先叠成实色。
+- 字底下有那几团光的，按被光提亮最多的那一处算。页面分四块底色：页面底色本身（已归档那一行）；左上那团光的中心（页眉左半、标题、状态页的提示）；右中那团光的中心（页眉右半、四个数、「等你验收」那一条、两组的上半）；底部那团光的中心（两组的下半）。提亮后的底色：深色依次是 `#282b5f`、`#112838`、`#231838`，浅色依次是 `#dbdefa`、`#cfeeef`、`#f4e4db`。
+- antd 的颜色（`colorText`、`colorError`、`colorErrorBg` 这些）用探针读实际令牌，不拿种子当期望值。
+- 不算的两样：禁用状态的字（比如「切换目录」里标着「当前」的那一项；WCAG 把不可操作的控件上的字列为例外）、状态图标（不是文字）。
+
+实算的最低几处：
+
+- 深色：两组的小字压在右中那团光上 4.96；出错的红色在它自己的浅底上 4.88；项目名的最后一截压在左上那团光上 4.99；两组数量的小圆牌 5.01；卡上「多久没动」5.01。
+- 浅色：「等你验收」那一句提醒压在右中那团光上 4.62（全表最低）；「还有 N 个没显示」4.65；使用说明的小字 4.65；出错的红色 4.76；两组的小字和「空」4.83；项目名的最后一截 4.86。
+
+**和小样不一样的几处，都为了让文字达到 4.5:1**（proposal「AI 假设」第 10 条）：
+
+1. 主按钮和方块上的白字：渐变浅的那一端从 `#85a5ff`（深色）、`#6f8dff`（浅色）改成 `#4459f0`，两种深浅同一个渐变。
+2. 项目名的渐变：深色最后一截 `#6f8dff` 改成 `#7f9aff`；浅色从 `#1a2a80 → #2f54eb → #6f8dff` 改成 `#1a2a80 → #2a48d8 → #3a4be0`。
+3. 「看板」那句小字：深色照小样用 `#85a5ff`，浅色用 `#2443c7`（小样是 `#2f54eb`）。
+4. 第三档文字：深色从 `#8c94ab` 提亮到 `#969eb5`，浅色从 `#6f7590` 加深到 `#676d86`。
+5. 出错的红色：浅色从 `#ff4d4f` 改成 `#cf1322`，深色从 `#dc4446` 改成 `#dc6966`（种子 `#ff7875`）。
+6. 页眉品牌的副标（「多杰任务系统」）用次要色，不用第三档。
+7. 按钮的底从不透明的 `--btn-bg` 来，开关的轨道从不透明的 `--seg-track` 来，都不用半透明的 `--surface-2`：半透明的底压在深色最亮的那团光上，红字只有 3 点多。选中的那一档照小样。
+
+对比度测试 `app/src/theme/contrast.test.ts` 是表驱动的：一行是一处文字——哪一种深浅、前景、压在哪一块底色上、中间叠了哪几层、算出来不小于 4.5。
 
 ### 5. 看板：等你优先
 
@@ -197,7 +223,7 @@ antd 的种子，按上面事实 2 那张表核过：
 | 位置 | 数 |
 |---|---|
 | 页面留白、各块之间的间隔 | 20、16 |
-| 小字「看板」 | 12 号、600、字距 0.18em、`--accent` |
+| 小字「看板」 | 12 号、600、字距 0.18em；深色 `--accent`、浅色 `--accent-strong` |
 | 项目名 | 34 号、700、行高 1.15、`--name-grad` 渐变字 |
 | 四个数 | 「已勾数」是 `--ink`、600，其余 `--ink-2`；「等你验收」那一个用 `--lit-ink`；数字等宽 |
 | 「等你验收」那一条 | 内边距 16 18，圆角 22，底 `--lit-bg`，边 `--lit-line`，光晕 `--lit-glow`；里面的卡片最窄 280、间隔 12 |
@@ -211,38 +237,39 @@ antd 的种子，按上面事实 2 那张表核过：
 - 归入哪一组的规矩一行没改，还是 `lib/stage.ts` 的 `deriveColumn`。四列并排时的 `COLUMNS` 留着，小样的顺序从它来。
 - 卡片还是一个原生 `button`（键盘点得到）。每一组最外面那个元素带 `data-group`，值是组名，测试靠它找。
 - antd 的 `Empty` 不再用：空的那一组就是一句「空」。
+- 读取出错的那一条红字（`.board__error`）和详情里的「没写出处」用 antd 的 `--ant-color-error` 和 `--ant-color-error-bg`，不自己写红色。
 - 已归档展开后还是现在的卡片，点得开详情（proposal「定下的几条」第 9 条）；小样里画的是标签，不照搬。
 - 窗口宽度不到 768（antd 自带的断点）：两组上下排，页面留白 14（proposal「定下的几条」第 5 条）。
 - 新加的文字集中在 `app/src/components/copy.ts`，`copy.test.ts` 里另存一份期望的，照 `app/src/landing/copy.ts` 的做法。定稿见本文件最后「文案定稿」。
 
 ### 6. 页眉、卡片详情、其它页面：只换皮
 
-- 页眉照小样：高 56、内边距 10 20、底 `--bar`、毛玻璃、下边线 `--bar-line`。左边是方块（30×30、圆角 9、`--grad`、光晕 `--mark-glow`）和名字；右边从左到右是「有更新」（主按钮：胶囊、`--grad`）、「刷新」「使用说明」、深浅开关、「切换目录 ▾」。按钮高 32、内边距 0 14、13 号、胶囊。
+- 页眉照小样：`min-height: 56px`、内边距 `10px 20px`、`gap: 10px 16px`、`flex-wrap: wrap`（窗口窄的时候自己换行，不出横向滚动条；proposal「定下的几条」第 5 条），底 `--bar`、毛玻璃、下边线 `--bar-line`。
+- 页眉左边是方块（30×30、圆角 9、`--grad`、光晕 `--mark-glow`）、名字「DJ Task」和副标；右边从左到右是「有更新」（主按钮：胶囊、`--grad`）、「刷新」「使用说明」、深浅开关、「切换目录 ▾」。按钮高 32、内边距 0 14、13 号、胶囊，底 `--btn-bg`。
 - 项目名在看板上不放页眉，放到看板的标题里。其它有页眉的页面照旧放在页眉（proposal「定下的几条」第 3 条）。
 - 卡片详情还是 antd 的 `Drawer` 和 `Collapse`，内容和交互不动。宽度从小样的 560 来（现在是 720）；面板用 `--drawer-bg`、毛玻璃，提醒框用 `--callout-*`（proposal「定下的几条」第 4 条）。窄窗口里抽屉收成窗口宽是 antd 自己做的（它的样式里有 `max-width: 100vw`，2026-12-09 在 `antd/es/drawer/style/index.js` 里看到的）。这个 `100vw` 在放大以后偏大，但放大只在窗口比 1280×720 大的时候发生，那时 560 一定放得下，用不上它。
-- 「还没有任务系统」「旧版」「还差一步」「出错」「正在读取」、忙碌提示：标记一个字不改，面板用 `--surface`、圆角 22，按钮走 antd 的样式。出错用的红色照旧是 antd 算出来的。
+- 「还没有任务系统」「旧版」「还差一步」「出错」「正在读取」、忙碌提示：标记一个字不改，不套面板；提示框的底、边线是 antd 自己的，按钮走第 4 条的样式。
 - 背景的几团光（`--tex`）铺在一个固定定位、`inset: 0` 的层上，只在进了项目以后有。入口页没有。
 
 ### 7. 入口页那段做法并进来
 
-`App.tsx` 里那个「入口页是整页深色」的 `useEffect` 改成按「是不是入口页」分两路：
-
-- 入口页：`color-scheme` 是 `dark`，滚动条是入口页那两个颜色，`body` 的 `zoom` 去掉。和现在一样。
-- 进了项目：`color-scheme` 和滚动条跟着 `<html>` 上的 `data-look` 走，写在 CSS 里；`body` 的 `zoom` 是第 9 条算出来的倍数。
-
-这样 `<html>` 上即使记着「浅色」，入口页也是深色的。
+- `<html>` 上的三样永远是内联写的，不靠样式表：`data-look`、`colorScheme`、`scrollbarColor`。先由第 2 条的内联脚本写；React 跑起来以后由 `useLook` 和 `App.tsx` 里那个 `useEffect` 接着写，系统切了深浅、人点了开关，都走这一处。内联压过样式表，所以只留这一种写法。
+- 入口页：`colorScheme` 是 `dark`，滚动条是入口页那两个颜色（和现在一样），`body` 的 `zoom` 去掉。
+- 进了项目：`colorScheme` 和滚动条是 `<html>` 上那个深浅的（深色和入口页一样是 `#3d4666 #0b1024`，浅色是 `rgba(20, 24, 50, 0.28) #f3f4f9`），`body` 的 `zoom` 是第 9 条算出来的倍数。
+- **React 跑起来以前**：页面什么都不画（「正在启动」那一段照旧），`html`、`body` 的底色由样式表定成入口页的 `#070b18`，不看 `data-look`，也不看是不是入口页，所以停在入口页时不会白一下。进了项目以后 `.app` 自己铺底色，`body` 不用变。
+- 现在那个把 `body` 底色写成内联的做法去掉，改进样式表。
 
 ### 8. 使用说明：跟着深浅走，不再自己放大
 
 出处：『Q1~3：是』『Q12：行』。
 
 - `.gd` 那一段里写死的颜色全换成第 4 条的变量（底 `--bg`、面板 `--surface`、文字 `--ink`…）；滚动条用 `--scroll-thumb`、`--scroll-track`。版式、断点、五张图不动。`landing.css` 里入口页那一段（`.ld`）一个字不动。
-- 放大交给 `body` 的 `zoom`：`.gd` 第 737 到 739 行自己定义的那三个变量（`--u`、`--b`、`--b1`）都改成 `1px`，下面 67 处引用一处不用改。算出来的倍数和原来的 `--b1` 是同一个式子（取宽、高里较小的那个，不少于 1、不超过 2），所以入口页规格里「使用说明最多放大到 2 倍」那一条照样成立，那个规格不用改。
+- 放大交给 `body` 的 `zoom`：`.gd` 第 737 到 739 行自己定义的那三个变量（`--u`、`--b`、`--b1`）都改成 `1px`，下面 65 处引用一处不用改。算出来的倍数和原来的 `--b1` 是同一个式子（取宽、高里较小的那个，不少于 1、不超过 2），所以入口页规格里「使用说明最多放大到 2 倍」那一条照样成立，那个规格不用改。
 - 看板的小样换成新排法，还是装饰（`aria-hidden`），还是从 `guide.board.columns` 和 `guide.board.hot` 画：亮的一条是 `hot`，它前面的两个名字并排成两个框，它后面的那个名字是收底的一行。`copy.ts` 一个字不改，「文字一字不差」那条测试照过。
 
 ### 9. 大屏放大：算出一个倍数，设在 `body` 的 `zoom` 上
 
-出处：『Q7：是』；数是 proposal「定下的几条」第 1 条。
+出处：『Q7：是』；数是 proposal「定下的几条」第 1 条。这是长期决策，记在 `.omt/术语/ADR/0009-进了项目的页面用body的zoom整页放大.md`。
 
 ```ts
 // app/src/theme/scale.ts
@@ -255,9 +282,7 @@ export function scaleFor(width: number, height: number): number {
 - 居中：进了项目以后，内容外面套一层 `max-width: 1280px; margin: 0 auto`。页眉、背景的光铺满。
 - `index.css` 的 `min-height: 100vh` 改掉（进了项目的样式里不留 `vw`、`vh`，见事实 3）：`html`、`body` 高度 100%，应用根元素 `min-height: 100%`。
 - 小样里用了 `vw` 的地方（项目名的 `clamp(24px, 3.4vw, 34px)`）换成小样像素（34）。
-- **为什么不用「放大 antd 的令牌」**：antd 的令牌有几百个，还有取整的；自己的 CSS 也得每一处改成「乘一个变量」，漏一处就不成比例。`zoom` 是整棵树一起放大，和浏览器自己的缩放一个效果。
-- **为什么不用 `transform: scale()`**：它不改变布局尺寸，放大后周围会留白或出滚动条，要自己补；`zoom` 参与布局。
-- 抽屉、下拉菜单、确认框都挂在 `body` 上，所以倍数要设在 `body` 上，不能设在应用自己的根元素上。
+- 为什么是 `zoom`、为什么设在 `body` 上、为什么不放大令牌：见 ADR 0009。
 
 ### 10. 切深浅时的过渡
 
@@ -269,17 +294,20 @@ export function scaleFor(width: number, height: number): number {
 
 ### 11. 测试怎么改
 
+在测试里断言「这一页是深色」的办法（测试环境排不了版）：量四样——`<html>` 上的 `data-look`、根元素上内联的 `colorScheme` 和 `scrollbarColor`、antd 的令牌（包一个探针组件读 `theme.useToken()`）、样式原文里对应的规则。四样对上了才算。
+
 | 文件 | 怎么改 |
 |---|---|
 | `app/src/test/setup.ts` | 那个固定的 `matchMedia` 替身换成一个能变的：默认「系统不是深色」，测试里能切成深色、并通知监听的。每个测试后还原 |
-| `app/src/theme/look.test.ts`（新） | 表驱动：`parseMode`、`resolveLook`、`readMode`（存储是 null、取的时候抛错、存了不认识的值）、`writeMode`（写的时候抛错不冒出来） |
+| `app/src/theme/look.test.ts`（新） | 表驱动：`parseMode`、`resolveLook`、`readMode`（存储是 null、取的时候抛错、存了不认识的值）、`writeMode`（写的时候抛错不冒出来）；用 `theme.getDesignToken` 把事实 2 和第 4 条种子表的值钉住 |
 | `app/src/theme/boot.test.ts`（新） | 抠出 `index.html` 里的内联脚本跑，和 `resolveLook` 的表比 |
 | `app/src/theme/scale.test.ts`（新） | 表驱动：规格里那几档，再加几档边界 |
-| `app/src/theme/contrast.test.ts`（新） | 表驱动，见第 4 条 |
+| `app/src/theme/contrast.test.ts`（新） | 表驱动，见第 4 条；antd 的颜色用探针读实际令牌 |
 | `app/src/theme/ThemeSwitch.test.tsx`（新） | 三档的文字和顺序、点了马上变、跟着系统变、存不住 |
 | `app/src/components/Board.test.tsx` | 「四列看板」那几条重写成「等你优先」：顺序、标题、四个数、亮的那一条、空的那一块、两组的小字；卡面的细线和没有待办清单的卡也写在这里（现在卡面的断言就在这个文件里）。快照重拍 |
 | `app/src/components/Board.archived.test.tsx` | `[data-column="已归档"]` 换成 `[data-group="已归档"]`；展开后是卡片 |
-| `app/src/App.test.tsx` | 「入口页是整页深色」那条重写：选了浅色入口页还是深色；加「每一页都是同一种深浅」「第一次画出来就是那一档」；`.app-header__project` 的断言挪到非看板的页面 |
+| `app/src/App.fix.test.tsx` | 第 109 行的 `[data-column="…"]` 换成 `[data-group="…"]`，断言一个字不改 |
+| `app/src/App.test.tsx` | 「入口页是整页深色」那条重写：选了浅色入口页还是深色；加「每一页都是同一种深浅」（连忙碌提示）、「第一次画出来就是那一档」、进了项目以后深色和浅色的滚动条、页眉换行的样式原文；`.app-header__project` 的断言挪到非看板的页面 |
 | `app/src/landing/UsageGuide.test.tsx` | 滚动条颜色那条改成比变量；「四列小样」那条改成新排法；加深浅 |
 | `app/src/App.guide.test.tsx` | 照过，不改（五种页面点开、关掉回去） |
 | `app/src/components/TaskDetail.test.tsx` | 照过，不改（详情不变） |
@@ -291,18 +319,19 @@ export function scaleFor(width: number, height: number): number {
 
 人的默认浏览器是 Edge（『用 Edge，我去连上』），不用内置浏览器。由新开的 AI 在独立验收时量，档位用 entry-page 规格里那套：
 
-- 窄屏：320×800、375×800、425×800、360×800、384×832、390×844、414×896。量：两组上下排、页眉换行、不出横向滚动条、没有被挡住的。
+- 窄屏：320×800、375×800、425×800、360×800、384×832、390×844、414×896。量：两组上下排、页眉自己换行、不出横向滚动条、没有被挡住的。
 - 分栏：768×1024、800×1280、820×1180、1024×768、1280×720、1280×800、1366×768、1440×900、1536×864、1920×1080、2560×1440。量：倍数对不对（按第 9 条的式子算）、下拉菜单贴着按钮、卡片里的字没被细线压着。
 - 4K：3840×2160。量：倍数是 2、内容居中（两边各留一截）、背景铺满、不出横向滚动条、不重叠；截一张整屏图看构图。
 - 窄而矮：800×600。量：能用。
 
-深色、浅色各量一遍；每一档截一张图。滚动条颜色单独截一张带滚动条的整屏图（`工具开发.md` 常见错误里提过：页面配色设成深的，滚动条不一定跟着变）。
+深色、浅色各量一遍；每一档截一张图。滚动条颜色单独截一张带滚动条的整屏图（`工具开发.md` 常见错误里提过：页面配色设成深的，滚动条不一定跟着变）。新开的 AI 怎么用上人的 Edge，见 proposal「AI 假设」第 11 条，人答完写死在这里。
 
 ## Risks / Trade-offs
 
 - **倍数不是整数时（1366×768 是 1.07）字可能发虚** → 逐档截图看；观感留给人。真不行，改成按 0.25 取整，那时再请人定。
 - **antd 的库不认 `zoom`，现在是靠浏览器量出来的结果对得齐** → 升级 antd 以后要在 Edge 里重量一次下拉菜单；这一条记进知识库。
-- **antd 升级也可能改坏种子到令牌的推导** → `look.test.ts` 里把第 4 条事实那张表的几个值钉住。
+- **antd 升级也可能改坏种子到令牌的推导** → `look.test.ts` 里把事实 2 和种子表的几个值钉住；状态色的底色用探针读，不拿种子当期望值。
+- **对比度是按写定的颜色算的** → 以后改任何一个颜色，`contrast.test.ts` 会红；新加文字要往表里加一行。
 - **毛玻璃（`backdrop-filter`）费电** → 只用在页眉、两组、抽屉三处。
 - **使用说明和入口页共用一份 CSS** → 只动 `.gd` 那一段，入口页的测试照过才算数。
 - **内联脚本和 `look.ts` 是两份一样的逻辑** → `boot.test.ts` 把两处钉在一起。
