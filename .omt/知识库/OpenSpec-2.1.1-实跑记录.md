@@ -69,3 +69,12 @@
 - `openspec status` 在 `tasks.md` 一写好就提示 `Next: apply`。这不等于可以开工，独立审查通过才算。
 - 它在用户级留两份文件：`~/AppData/Roaming/openspec/config.json`（里面有遥测的匿名编号）和 `~/AppData/Local/openspec/projects.json`。第一次用时写入；之后跑命令不再改它们（2026-11-24 实测，跑一次 `openspec list` 前后没有变化）。
 - 技能目录里的两份拷贝：`.agents/skills/` 进 git，`.zcode/skills/` 在工程 1 里被 `.gitignore` 忽略。
+
+## 改一份已有的规格时（2026-12-09 实跑）
+
+来自任务 `light-dark-and-waiting-first` 建任务夹的时候：
+
+- 一份规格里可以先「改名」再「修改」：`RENAMED` 之后，`MODIFIED` 要写新名字。
+- 新加的需求必须放在 `ADDED` 下。放在 `MODIFIED` 下校验能过，但模拟归档会提示「找不到这一条」。
+- 改已有需求时，原有场景的名字不能动，加「[关键]」也算改名：`MODIFIED` 是整块替换，名字对不上就算丢了一条旧场景，报错。要带标签就另加一条新场景。
+- `openspec validate <名> --strict` 会模拟归档，归档会拒的它照样报出来。
