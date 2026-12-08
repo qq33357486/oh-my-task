@@ -12,7 +12,7 @@
 
 - [ ] 1.1 写 `app/src/theme/look.ts`（`parseMode`、`resolveLook`、`readMode`、`writeMode`，键 `omt.lightDark`）和表驱动的 `app/src/theme/look.test.ts`。验证：规格「选回跟随系统」「浏览器不让存」「换一个业务项目」各对到表里的行；存储是 null、取的时候抛错、写的时候抛错、存了不认识的值，各一行；把 `resolveLook` 里的深浅写反，测试会红。
 - [ ] 1.2 把 `app/src/test/setup.ts` 里那个固定的 `matchMedia` 替身换成能变的（默认系统不是深色，测试里能切，切了会通知监听的，每个测试后还原）。验证：`app/src/landing/StageLoop.test.tsx` 不改一字照过；新写的测试里切成深色以后，注册的监听被调用。
-- [ ] 1.3 `app/index.html` 的 `<head>` 里加内联脚本，带一个 `id`，放在加载应用的模块脚本之前；写 `app/src/theme/boot.test.ts`。验证：抠不到脚本时报错，不算通过；脚本跑完 `<html>` 上有 `data-look`、根元素上有 `colorScheme`；存储三档 × 系统深浅两种，共六种，和 `resolveLook` 逐行一致；脚本里取存储抛错时停在「跟随系统」；脚本在样式表之后、模块脚本之前。
+- [ ] 1.3 `app/index.html` 的 `<head>` 里加内联脚本，带一个 `id`，放在加载应用的模块脚本之前；写 `app/src/theme/boot.test.ts`。验证：抠不到脚本时报错，不算通过；脚本跑完 `<html>` 上有 `data-look`、根元素上有 `colorScheme`；存储三档 × 系统深浅两种，共六种，和 `resolveLook` 逐行一致；脚本里取存储抛错时停在「跟随系统」；构建一次（`npm run build`），构建出来的 `index.html` 里这段脚本还在、还在模块脚本之前。
 - [ ] 1.4 写 `app/src/theme/seeds.ts`（深浅两套 antd 种子，design 第 4 条的表）和 `app/src/theme/useLook.ts`；`app/src/main.tsx` 的 ConfigProvider 按深浅换算法和种子。验证：`look.test.ts` 里用 `theme.getDesignToken` 实算，把 design「事实 2」那张表的值钉住（两种深浅下 `colorPrimary`、`colorInfo`、`colorBgLayout`、`colorBgContainer`、`colorBgElevated`、`colorText`、`colorBorder`）；两档的 `theme` 都是对象。
 - [ ] 1.5 `app/src/App.tsx` 里入口页那段做法并进来（design 第 7 条）：进了项目时 `<html>` 记下深浅、`color-scheme`、滚动条跟着走；入口页照旧深色。验证：`app/src/App.test.tsx` 里「入口页是整页深色」那条重写——选了「浅色」以后入口页还是深色、滚动条还是入口页那两个颜色（[关键] 入口页不动）；加「每一页都是同一种深浅」：选了深色，依次看「还没有任务系统」「旧版」「还差一步」「带项目名的出错页」「正在读取」、点开卡片、点开使用说明，四样都对；换成浅色再走一遍。
 - [ ] 1.6 加「第一次画出来就是那一档」的测试。验证：包一层组件，在应用画以前记下 `<html>` 上的属性、根元素的内联样式、第一帧 antd 的令牌；存的是「深色」、系统是浅色时，记下来的第一帧就是深色（[关键] 打开不闪的自动测试那一半）。
