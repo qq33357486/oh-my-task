@@ -1,182 +1,360 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`四列看板 > 样子不变 1`] = `
+exports[`等你优先 > 样子不变 1`] = `
 <div
   class="css-dev-only-do-not-override-nsjaak ant-app css-var-root"
 >
   <div
     class="board"
   >
+    <header
+      class="board__hero"
+    >
+      <div>
+        <p
+          class="board__kicker"
+        >
+          看板
+        </p>
+        <h1
+          class="board__name"
+        >
+          proj-A
+        </h1>
+      </div>
+      <p
+        class="board__sum"
+      >
+        <span
+          class="board__sum-item"
+        >
+          <b>
+            2
+          </b>
+           
+          需求
+        </span>
+        <span
+          aria-hidden="true"
+          class="board__sum-sep"
+        >
+          ·
+        </span>
+        <span
+          class="board__sum-item"
+        >
+          <b>
+            3
+          </b>
+           
+          执行
+        </span>
+        <span
+          aria-hidden="true"
+          class="board__sum-sep"
+        >
+          ·
+        </span>
+        <span
+          class="board__sum-item board__sum-item--lit"
+        >
+          <b>
+            1
+          </b>
+           
+          等你验收
+        </span>
+        <span
+          aria-hidden="true"
+          class="board__sum-sep"
+        >
+          ·
+        </span>
+        <span
+          class="board__sum-item"
+        >
+          <b>
+            12
+          </b>
+           
+          已归档
+        </span>
+      </p>
+    </header>
     <section
-      class="board__column"
-      data-column="需求"
+      class="board__wait"
+      data-group="等你验收"
     >
       <header
-        class="board__column-head"
+        class="board__wait-head"
       >
-        需求
+        <p
+          class="board__wait-title"
+        >
+          等你验收 · 1 件
+        </p>
+        <p
+          class="board__wait-hint"
+        >
+          做完了、查过了。回到会话里，告诉 AI：通过，还是不通过。
+        </p>
       </header>
       <div
-        class="css-dev-only-do-not-override-nsjaak css-var-root ant-empty ant-empty-normal"
+        class="board__wait-cards"
       >
-        <div
-          class="ant-empty-image"
+        <button
+          aria-label="全勾了"
+          class="task-card task-card--lit"
+          type="button"
         >
-          <svg
-            height="41"
-            viewBox="0 0 64 41"
-            width="64"
-            xmlns="http://www.w3.org/2000/svg"
+          <span
+            class="task-card__name"
           >
-            <title>
-              No data
-            </title>
-            <g
-              fill="none"
-              fill-rule="evenodd"
-              transform="translate(0 1)"
+            全勾了
+          </span>
+          <span
+            class="task-card__meta"
+          >
+            <span
+              class="task-card__num"
             >
-              <ellipse
-                cx="32"
-                cy="33"
-                fill="#f5f5f5"
-                rx="32"
-                ry="7"
-              />
-              <g
-                fill-rule="nonzero"
-                stroke="#d9d9d9"
-              >
-                <path
-                  d="M55 12.8 44.9 1.3Q44 0 42.9 0H21.1q-1.2 0-2 1.3L9 12.8V22h46z"
-                />
-                <path
-                  d="M41.6 16c0-1.7 1-3 2.2-3H55v18.1c0 2.2-1.3 3.9-3 3.9H12c-1.7 0-3-1.7-3-3.9V13h11.2c1.2 0 2.2 1.3 2.2 3s1 2.9 2.2 2.9h14.8c1.2 0 2.2-1.4 2.2-3"
-                  fill="#fafafa"
-                />
-              </g>
-            </g>
-          </svg>
-        </div>
-        <div
-          class="ant-empty-description"
-        >
-          空
-        </div>
+              7
+              /
+              7
+            </span>
+            <span>
+              刚刚
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            class="task-card__bar"
+          >
+            <span
+              class="task-card__fill"
+              style="width: 100%;"
+            />
+          </span>
+        </button>
       </div>
     </section>
-    <section
-      class="board__column"
-      data-column="执行"
+    <div
+      class="board__groups"
     >
-      <header
-        class="board__column-head"
+      <section
+        class="board__group"
+        data-group="需求"
       >
-        执行
-        <span
-          class="board__count"
+        <header
+          class="board__group-head"
         >
-          1
-        </span>
-      </header>
-      <button
-        aria-label="加登录"
-        class="task-card"
-        type="button"
-      >
-        <span
-          class="task-card__name"
-        >
-          加登录
-        </span>
-        <span
-          class="task-card__meta"
-        >
-          <span>
-            3/7
-          </span>
-          <span>
-            5 分钟没动
-          </span>
-        </span>
-      </button>
-    </section>
-    <section
-      class="board__column board__column--waiting"
-      data-column="等你验收"
-    >
-      <header
-        class="board__column-head"
-      >
-        等你验收
-      </header>
-      <div
-        class="css-dev-only-do-not-override-nsjaak css-var-root ant-empty ant-empty-normal"
-      >
-        <div
-          class="ant-empty-image"
-        >
-          <svg
-            height="41"
-            viewBox="0 0 64 41"
-            width="64"
-            xmlns="http://www.w3.org/2000/svg"
+          <span
+            class="board__group-title"
           >
-            <title>
-              No data
-            </title>
-            <g
-              fill="none"
-              fill-rule="evenodd"
-              transform="translate(0 1)"
+            需求
+            <span
+              class="board__group-count"
             >
-              <ellipse
-                cx="32"
-                cy="33"
-                fill="#f5f5f5"
-                rx="32"
-                ry="7"
-              />
-              <g
-                fill-rule="nonzero"
-                stroke="#d9d9d9"
-              >
-                <path
-                  d="M55 12.8 44.9 1.3Q44 0 42.9 0H21.1q-1.2 0-2 1.3L9 12.8V22h46z"
-                />
-                <path
-                  d="M41.6 16c0-1.7 1-3 2.2-3H55v18.1c0 2.2-1.3 3.9-3 3.9H12c-1.7 0-3-1.7-3-3.9V13h11.2c1.2 0 2.2 1.3 2.2 3s1 2.9 2.2 2.9h14.8c1.2 0 2.2-1.4 2.2-3"
-                  fill="#fafafa"
-                />
-              </g>
-            </g>
-          </svg>
-        </div>
-        <div
-          class="ant-empty-description"
+              2
+            </span>
+          </span>
+          <small
+            class="board__group-hint"
+          >
+            AI 在问、在写文档，还没开工。
+          </small>
+        </header>
+        <button
+          aria-label="只有提案"
+          class="task-card"
+          type="button"
         >
-          空
-        </div>
-      </div>
-    </section>
-    <section
-      class="board__column"
-      data-column="已归档"
-    >
-      <header
-        class="board__column-head"
+          <span
+            class="task-card__name"
+          >
+            只有提案
+          </span>
+          <span
+            class="task-card__meta"
+          >
+            <span>
+              刚刚
+            </span>
+          </span>
+        </button>
+        <button
+          aria-label="一条没勾"
+          class="task-card"
+          type="button"
+        >
+          <span
+            class="task-card__name"
+          >
+            一条没勾
+          </span>
+          <span
+            class="task-card__meta"
+          >
+            <span
+              class="task-card__num"
+            >
+              0
+              /
+              7
+            </span>
+            <span>
+              刚刚
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            class="task-card__bar"
+          >
+            <span
+              class="task-card__fill"
+              style="width: 0%;"
+            />
+          </span>
+        </button>
+      </section>
+      <section
+        class="board__group"
+        data-group="执行"
       >
-        已归档
-      </header>
+        <header
+          class="board__group-head"
+        >
+          <span
+            class="board__group-title"
+          >
+            执行
+            <span
+              class="board__group-count"
+            >
+              3
+            </span>
+          </span>
+          <small
+            class="board__group-hint"
+          >
+            开工了。
+          </small>
+        </header>
+        <button
+          aria-label="做了一部分"
+          class="task-card"
+          type="button"
+        >
+          <span
+            class="task-card__name"
+          >
+            做了一部分
+          </span>
+          <span
+            class="task-card__meta"
+          >
+            <span
+              class="task-card__num"
+            >
+              3
+              /
+              7
+            </span>
+            <span>
+              刚刚
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            class="task-card__bar"
+          >
+            <span
+              class="task-card__fill"
+              style="width: 42.9%;"
+            />
+          </span>
+        </button>
+        <button
+          aria-label="勾了一半"
+          class="task-card"
+          type="button"
+        >
+          <span
+            class="task-card__name"
+          >
+            勾了一半
+          </span>
+          <span
+            class="task-card__meta"
+          >
+            <span
+              class="task-card__num"
+            >
+              1
+              /
+              2
+            </span>
+            <span>
+              刚刚
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            class="task-card__bar"
+          >
+            <span
+              class="task-card__fill"
+              style="width: 50%;"
+            />
+          </span>
+        </button>
+        <button
+          aria-label="勾了一条"
+          class="task-card"
+          type="button"
+        >
+          <span
+            class="task-card__name"
+          >
+            勾了一条
+          </span>
+          <span
+            class="task-card__meta"
+          >
+            <span
+              class="task-card__num"
+            >
+              1
+              /
+              4
+            </span>
+            <span>
+              刚刚
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            class="task-card__bar"
+          >
+            <span
+              class="task-card__fill"
+              style="width: 25%;"
+            />
+          </span>
+        </button>
+      </section>
+    </div>
+    <div
+      class="board__archived"
+      data-group="已归档"
+    >
       <button
-        class="ant-btn css-dev-only-do-not-override-nsjaak css-var-root ant-btn-default ant-btn-color-default ant-btn-variant-outlined board__archived-toggle"
+        class="board__archived-toggle"
         type="button"
       >
-        <span>
-          已归档（0）· 展开
-        </span>
+        已归档（12）· 展开
       </button>
-    </section>
+    </div>
   </div>
 </div>
 `;

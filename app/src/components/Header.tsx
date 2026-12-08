@@ -9,7 +9,7 @@ import Brand from './Brand';
 const RECENT_PREFIX = 'recent:';
 
 /**
- * 页眉：当前项目名、有更新、手动刷新、使用说明、深浅开关、切换目录菜单（最近 8 个项目，加「选别的目录」）。
+ * 页眉：当前项目名（看板上不放，在标题里）、有更新、手动刷新、使用说明、深浅开关、切换目录菜单（最近 8 个项目，加「选别的目录」）。
  * 在看板上，「刷新」是重读看板；在其它页面（还没初始化、旧版、出错），「刷新」是再探一次当前目录。
  */
 export default function Header() {
@@ -77,7 +77,8 @@ export default function Header() {
   return (
     <header className="app-header">
       <Brand />
-      <Typography.Text className="app-header__project">{view.projectName}</Typography.Text>
+      {/* 看板上项目名放在看板的标题里，页眉不放；别的有页眉的页面照旧 */}
+      {view.name !== 'board' && <Typography.Text className="app-header__project">{view.projectName}</Typography.Text>}
       <Space className="app-header__actions" size={8} wrap>
         {/* 更新只在这两种页面上有：初始化的三道检查只有初始化才做，别的页面上不能绕过去。 */}
         {hasUpdate && onBoard && (

@@ -200,7 +200,10 @@ describe('样式表里没有空规则', () => {
     collect();
     act(() => useStore.setState({ busy: false }));
 
-    // 看板：两组里有卡、亮着「有更新」；读取出错；已归档展开，还有没显示的
+    // 看板（还没有任务夹等你验收）：两组里有卡
+    show({ name: 'board', projectName: 'proj-A' }, { changes: [DOING], archived: [], archivedTotal: 0 });
+    collect();
+    // 看板（有一个等你验收）、亮着「有更新」；读取出错；已归档展开，还有没显示的
     show({ name: 'board', projectName: 'proj-A' }, { changes: [CHANGE, DOING], archived: [ARCHIVED], archivedTotal: 60, hasUpdate: true, updateCount: 1 });
     collect();
     act(() => useStore.setState({ error: { message: '读不出看板', next: '刷新一下' } }));

@@ -77,6 +77,42 @@ describe('卡片详情的皮', () => {
   });
 });
 
+describe('看板的皮', () => {
+  it('「等你验收」有任务夹时是亮的：染色的底、亮色的边、一圈光晕；没有时是素的一行', () => {
+    const lit = rule('.board__wait {');
+    expect(lit).toContain('background: var(--lit-bg)');
+    expect(lit).toContain('border: 1px solid var(--lit-line)');
+    expect(lit).toContain('box-shadow: var(--lit-glow)');
+    const quiet = rule('.board__wait--quiet {');
+    expect(quiet).toContain('background: var(--surface)');
+    expect(quiet).toContain('border-color: var(--line)');
+    expect(quiet).toContain('box-shadow: var(--shadow)');
+    expect(quiet).not.toContain('--lit-');
+  });
+
+  it('两组并排各一半，中间隔 14；窗口不到 768 时上下排，页面留白 14', () => {
+    const of = (selector: string, narrow: boolean) =>
+      rulesOf(css).filter((one) => one.selector === selector && one.conditions.includes('@media (max-width: 767px)') === narrow);
+    const wide = of('.board__groups', false);
+    expect(wide).toHaveLength(1);
+    expect(wide[0].body).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+    expect(wide[0].body).toContain('gap: 14px');
+    const stacked = of('.board__groups', true);
+    expect(stacked).toHaveLength(1);
+    expect(stacked[0].body).toBe('grid-template-columns: minmax(0, 1fr);');
+    expect(of('.app__content', true).map((one) => one.body)).toEqual(['padding: 14px;']);
+  });
+
+  it('项目名是渐变字、34 号；卡上的细线高 4，填的是强调色的渐变', () => {
+    const name = rule('.board__name {');
+    expect(name).toContain('font-size: 34px');
+    expect(name).toContain('background: var(--name-grad)');
+    expect(name).toContain('background-clip: text');
+    expect(rule('.task-card__bar {')).toContain('height: 4px');
+    expect(rule('.task-card__fill {')).toContain('linear-gradient(90deg, var(--accent-deep), var(--accent))');
+  });
+});
+
 describe('深浅开关的皮', () => {
   it('外面一圈边和一层影子；里面图标 14 号、和字隔 6、字重 500', () => {
     // 高、字号、圆角、轨道和选中的颜色在种子的 components.Segmented 里（seeds.test.tsx）

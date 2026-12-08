@@ -28,6 +28,18 @@ function varsOf(selector: string): Record<string, string> {
 const DARK = varsOf(':root {');
 const LOOKS: Record<Look, Record<string, string>> = { dark: DARK, light: { ...DARK, ...varsOf(":root[data-look='light'] {") } };
 
+/**
+ * 样式表里某个选择器那一条规则里写的文字颜色：是变量的就还给它变量的名字，交给 layerColor 再解析。
+ * 找不到这条规则、或者里面没有 `color`，就报错，不算通过。
+ */
+function colorOf(selector: string): string {
+  const start = css.indexOf(selector);
+  if (start < 0) throw new Error(`样式表里找不到「${selector}」`);
+  const color = /(?:^|[;\s])color:\s*([^;]+);/.exec(css.slice(start, css.indexOf('}', start)))?.[1];
+  if (!color) throw new Error(`「${selector}」这条规则里没有写 color`);
+  return color.trim().replace(/^var\((.+)\)$/, '$1');
+}
+
 /** 渐变里从左到右的几个颜色。 */
 function stops(gradient: string): Rgb[] {
   const out = [...gradient.matchAll(/#([0-9a-f]{6})\b/gi)].map((m) => parseColor(`#${m[1]}`).rgb);
@@ -156,10 +168,10 @@ function rows(): Row[] {
   both({ where: '提醒框（去会话里告诉 AI）', fg: '--callout-ink', on: DRAWER.map((d) => ['--callout-bg', ...d]) });
   both({ where: '抽屉的关闭按钮悬停时', fg: '--ink', on: DRAWER.map((d) => ['--surface-3', ...d]) });
 
-  // 看板
+  // 看板。「看板」那句小字用的哪个颜色从样式原文里读：浅色里样式表另写了一条，换成更深一档的强调色
   out.push(
-    { where: '「看板」那句小字', look: 'dark', fg: '--accent', on: [['GLOW0']] },
-    { where: '「看板」那句小字', look: 'light', fg: '--accent-strong', on: [['GLOW0']] },
+    { where: '「看板」那句小字', look: 'dark', fg: colorOf('.board__kicker {'), on: [['GLOW0']] },
+    { where: '「看板」那句小字', look: 'light', fg: colorOf(":root[data-look='light'] .board__kicker {"), on: [['GLOW0']] },
   );
   both({ where: '四个数里已勾的那一个', fg: '--ink', on: [['GLOW1']] });
   both({ where: '四个数里没勾的那几个', fg: '--ink-2', on: [['GLOW1']] });

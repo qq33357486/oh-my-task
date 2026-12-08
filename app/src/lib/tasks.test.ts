@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTasks } from './tasks';
+import { parseTasks, progressPercent } from './tasks';
 
 // 每一组的期望值都是 OpenSpec 自己数出来的结果（openspec list --json，2026-11-24 实跑）。
 const cases: Array<[string, string, number, number]> = [
@@ -18,5 +18,18 @@ const cases: Array<[string, string, number, number]> = [
 describe('parseTasks', () => {
   it.each(cases)('%s', (_name, text, total, done) => {
     expect(parseTasks(text)).toEqual({ total, done });
+  });
+});
+
+describe('progressPercent', () => {
+  it.each<[string, number, number, string]>([
+    ['七分之三', 3, 7, '42.9%'],
+    ['勾了一半', 1, 2, '50%'],
+    ['全勾了', 7, 7, '100%'],
+    ['一条没勾', 0, 7, '0%'],
+    // 待办清单是空的
+    ['一条待办都没有', 0, 0, '0%'],
+  ])('%s', (_name, done, total, expected) => {
+    expect(progressPercent({ total, done })).toBe(expected);
   });
 });

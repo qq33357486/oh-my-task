@@ -75,7 +75,7 @@ export function OldVersionPage() {
   );
 }
 
-/** 有 .omt/ 但没有 openspec/：看板的位置显示这一句，不显示四列。 */
+/** 有 .omt/ 但没有 openspec/：看板的位置显示这一句，不显示看板。 */
 export function MissingOpenSpecPage() {
   return (
     <div className="page">

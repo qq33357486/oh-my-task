@@ -14,6 +14,12 @@ export interface TaskProgress {
   done: number;
 }
 
+/** 勾了的占比，写成卡上那条细线要的宽度：留一位小数。一条待办都没有就是 0。 */
+export function progressPercent(progress: TaskProgress): string {
+  if (progress.total === 0) return '0%';
+  return `${Math.round((progress.done / progress.total) * 1000) / 10}%`;
+}
+
 export function parseTasks(text: string): TaskProgress {
   let total = 0;
   let done = 0;

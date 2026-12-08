@@ -142,7 +142,7 @@ describe('页面刚打开', () => {
     expect(firstPaint).not.toContain('no-project');
     expect(screen.queryByRole('button', { name: '开始享受' })).toBeNull();
     expect(screen.getByText('proj-A')).toBeInTheDocument();
-    expect(screen.getByText('等你验收')).toBeInTheDocument();
+    expect(document.querySelector('[data-group="等你验收"]')).toBeInTheDocument();
     expect(picker).not.toHaveBeenCalled();
     expect(fsa.requestPermission).not.toHaveBeenCalled();
   });
@@ -174,7 +174,7 @@ describe('页面刚打开', () => {
 
     release();
     await waitFor(() => expect(useStore.getState().view.name).toBe('board'));
-    expect(screen.getByText('等你验收')).toBeInTheDocument();
+    expect(document.querySelector('[data-group="等你验收"]')).toBeInTheDocument();
   });
 
   it('存过目录、权限不在：停在入口页，没有页眉；点「开始享受」才向浏览器要权限', async () => {
@@ -243,7 +243,7 @@ describe('选定目录后分流', () => {
   it('有 .omt/ 和 openspec/：显示页眉和看板', async () => {
     await openProject({ '.omt': {}, openspec: {} });
     expect(screen.getByText('proj-A')).toBeInTheDocument();
-    expect(screen.getByText('等你验收')).toBeInTheDocument();
+    expect(document.querySelector('[data-group="等你验收"]')).toBeInTheDocument();
   });
 
   it('两个都没有：进未初始化页面，有初始化按钮', async () => {
@@ -262,6 +262,30 @@ describe('选定目录后分流', () => {
   it('有 .omt/ 没有 openspec/：提示去装 OpenSpec', async () => {
     await openProject({ '.omt': {} });
     expect(screen.getByText('还差一步：这个目录还没有 OpenSpec')).toBeInTheDocument();
+  });
+});
+
+describe('页眉上的项目名', () => {
+  const header = () => document.querySelector<HTMLElement>('.app-header')!;
+
+  it('看板上页眉没有项目名，项目名在看板的标题里；出错页的页眉上有', async () => {
+    render(
+      <AntApp>
+        <App />
+      </AntApp>,
+    );
+    await screen.findAllByRole('button', { name: '开始享受' });
+    act(() => {
+      useStore.setState({ view: { name: 'board', projectName: 'proj-A' }, root: fakeDir('proj-A', { '.omt': {}, openspec: {} }) });
+    });
+    expect(within(header()).queryByText('proj-A')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'proj-A' })).toBeInTheDocument();
+
+    act(() => {
+      useStore.setState({ view: { name: 'error', projectName: 'proj-A' } });
+    });
+    expect(within(header()).getByText('proj-A')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
   });
 });
 
@@ -350,6 +374,7 @@ describe('页眉', () => {
     await user.click(screen.getByRole('button', { name: '切换目录 ▾' }));
     await user.click(await screen.findByText('proj-B'));
     await waitFor(() => expect(useStore.getState().view).toEqual({ name: 'board', projectName: 'proj-B' }));
-    expect(screen.getByText('proj-B', { selector: '.app-header__project' })).toBeInTheDocument();
+    // 看板上项目名在标题里，页眉上不放
+    expect(screen.getByText('proj-B', { selector: '.board__name' })).toBeInTheDocument();
   });
 });

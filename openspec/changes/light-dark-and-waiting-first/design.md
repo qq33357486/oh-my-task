@@ -287,13 +287,13 @@ antd 的种子，按「事实 2」核过的：
 | 「空」 | 上下留白 36，13 号，`--ink-3` |
 | 已归档那一行 | 13 号的链接样式，`--ink-2`，下划线 |
 
-- 归入哪一组的规矩一行没改，还是 `lib/stage.ts` 的 `deriveColumn`。四列并排时的 `COLUMNS` 留着，小样的顺序从它来。
-- 卡片还是一个原生 `button`（键盘点得到）。每一组最外面那个元素带 `data-group`，值是组名，测试靠它找。
+- 归入哪一组的规矩一行没改，还是 `lib/stage.ts` 的 `deriveColumn`。四列并排时的 `COLUMNS` 留着，并排两组的先后从它来（`SIDE_BY_SIDE`，就是里面的需求和执行）。卡上细线的宽度是 `lib/tasks.ts` 的 `progressPercent`：留一位小数，一条待办都没有是 0。
+- 卡片还是一个原生 `button`（键盘点得到）。每一组最外面那个元素带 `data-group`，值是组名，测试靠它找。已归档那一行的开关也从 antd 的按钮换成了原生的 `button`（链接的样子），所以「收起」两个字中间没有空格了。
 - antd 的 `Empty` 不再用：空的那一组就是一句「空」。
 - 读取出错的那一条红字（`.board__error`）和详情里的「没写出处」用 antd 的 `--ant-color-error` 和 `--ant-color-error-bg`，不自己写红色。
-- 已归档展开后还是现在的卡片，点得开详情（proposal「定下的几条」第 9 条）；小样里画的是标签，不照搬。
-- 窗口宽度不到 768（antd 自带的断点）：两组上下排，页面留白 14（proposal「定下的几条」第 5 条）。
-- 新加的文字集中在 `app/src/components/copy.ts`，`copy.test.ts` 里另存一份期望的，照 `app/src/landing/copy.ts` 的做法。定稿见本文件最后「文案定稿」。
+- 已归档展开后还是现在的卡片，点得开详情（proposal「定下的几条」第 9 条）；小样里画的是标签，不照搬。展开以后的卡片横着排（每张最窄 280），和「等你验收」里的卡一个排法。
+- 窗口宽度不到 768（antd 自带的断点）：两组上下排，页面留白 14（proposal「定下的几条」第 5 条）。无头 Edge 158 里量过（2026-12-09）：320、375、425、767 宽是上下排、不出横向滚动条、留白 14；768 宽是并排、留白 20。
+- 新加的文字集中在 `app/src/components/copy.ts`，`copy.test.tsx` 里另存一份期望的，照 `app/src/landing/copy.ts` 的做法。定稿见本文件最后「文案定稿」。
 
 ### 6. 页眉、卡片详情、其它页面：只换皮
 
@@ -371,17 +371,19 @@ export function fitFor(width: number, height: number): number {
 | `app/src/theme/scale.test.ts`（新） | 表驱动：规格里那几档，再加几档边界；`fitFor` |
 | `app/src/theme/contrast.test.ts`（新） | 表驱动，见第 4 条；antd 的颜色用探针读实际令牌；悬停、按下各一行；深浅开关的三处 |
 | `app/src/theme/ThemeSwitch.test.tsx`（新） | 三档的文字和顺序、点了马上变、跟着系统变、存不住 |
-| `app/src/components/Board.test.tsx` | 「四列看板」那几条重写成「等你优先」：顺序、标题、四个数、亮的那一条、空的那一块、两组的小字；卡面的细线和没有待办清单的卡也写在这里（现在卡面的断言就在这个文件里）。快照重拍 |
-| `app/src/components/Board.archived.test.tsx` | `[data-column="已归档"]` 换成 `[data-group="已归档"]`；展开后是卡片 |
-| `app/src/App.fix.test.tsx` | 第 109 行的 `[data-column="…"]` 换成 `[data-group="…"]`，断言一个字不改 |
-| `app/src/App.test.tsx` | 「入口页是整页深色」那条重写：选了浅色、进了项目以后各是什么样；入口页上没有深浅开关、进了项目页眉上有（第 3 组做）；页眉换行的样式原文（第 2 组做）；`.app-header__project` 的断言挪到非看板的页面 |
+| `app/src/components/Board.test.tsx` | 「四列看板」那几条重写成「等你优先」：归入哪一组的四种情况（表驱动；已归档那一种在 `Board.archived.test.tsx` 里）、从上到下的顺序、亮的那一条带着提醒、两组并排、没有任务夹时的那一行、标题和四个数、两组的小字、「空」；卡面的细线和没有待办清单的卡也写在这里；三处的卡点了都去读详情。快照重拍 |
+| `app/src/components/Board.archived.test.tsx` | `[data-column="已归档"]` 换成 `[data-group="已归档"]`；展开后是卡片，名字去掉了开头的日期，点得开详情 |
+| `app/src/lib/tasks.ts`、`tasks.test.ts` | 加 `progressPercent`（细线的宽度，留一位小数），表驱动 |
+| `app/src/lib/stage.ts` | 加 `SIDE_BY_SIDE`（并排的两组，先后从 `COLUMNS` 来） |
+| `app/src/App.fix.test.tsx` | 第 109 行的 `[data-column="…"]` 换成 `[data-group="…"]`，断言一个字不改；找「等你验收」那一块的地方，`getByText('等你验收')` 换成找 `[data-group="等你验收"]`（重排以后页面上没有单独的这三个字） |
+| `app/src/App.test.tsx` | 「入口页是整页深色」那条重写：选了浅色、进了项目以后各是什么样；入口页上没有深浅开关、进了项目页眉上有（第 3 组做）；加「页眉上的项目名」：看板上页眉没有、标题里有，出错页的页眉上有；切到别的项目那一条，找名字的地方从页眉换成标题（第 4 组做）；页眉换行的样式原文（第 2 组做） |
 | `app/src/App.look.test.tsx`（新） | 入口页不动；每一页都是同一种深浅（连点开卡片、使用说明、忙碌提示）；深色和浅色的滚动条；第一帧就是那一档（存的四档 × 系统深浅，四个方向都有，一打开直接进上次的目录）；停在入口页的每一帧都是深色；打开的那一下按哪一页铺底色、猜错了怎么收场、启动完记一笔；点开关跟着系统变、手动选的记得住、选回跟随系统（第 3 组做） |
 | `app/src/App.skin.test.tsx` | 还是只读（第 3 组接上开关以后，三档改成真的点开关）；抽屉宽 560；「样式表里没有空规则」：样式表里每一条规则选中的东西，页面从启动走到各个页面、各个弹层都得见到过一次（事实 10） |
 | `app/src/landing/UsageGuide.test.tsx` | 滚动条颜色那条改成比变量；「四列小样」那条改成新排法；加深浅 |
 | `app/src/App.guide.test.tsx` | 照过，不改（五种页面点开、关掉回去） |
 | `app/src/components/TaskDetail.test.tsx` | 照过，不改（详情不变） |
 | `app/src/landing/copy.test.ts` | 照过，不改 |
-| `app/src/components/copy.test.tsx`（新） | 看板和开关的文字，另存一份期望的逐字比（要画出开关来对，所以是 `.tsx`） |
+| `app/src/components/copy.test.tsx`（新） | 看板和开关的文字，另存一份期望的逐字比（要画出开关和看板来对，所以是 `.tsx`） |
 | 其余 `App.*.test.tsx`、`store.*.test.ts` | 照过，不改。有靠页眉里的文字找按钮的，改选择器不算改断言 |
 
 样例规格里的「四列看板」（`TaskDetail.test.tsx`、`App.switch.test.tsx`、`provenance.test.ts`、`store.board.test.ts`、`store.detail.test.ts` 里当假文档用的那几句）是测试数据，不是这个产品的叫法，不改；待办 4.6 搜「四列」时把它们列为例外。

@@ -67,7 +67,8 @@ describe('刷新和重试', () => {
     renderApp();
     await userEvent.setup().click(screen.getByRole('button', { name: /重 ?试/ }));
     await waitFor(() => expect(useStore.getState().view.name).toBe('board'));
-    expect(screen.getByText('等你验收')).toBeInTheDocument();
+    // 看板画出来了：「等你验收」那一块在
+    expect(document.querySelector('[data-group="等你验收"]')).toBeInTheDocument();
   });
 
   it('没拿到权限的出错页上点「重试」：重新打开当前项目，去要权限', async () => {
@@ -106,23 +107,23 @@ describe('卡片跟着文件变', () => {
     useStore.setState({ ...initialState, view: { name: 'board', projectName: 'proj-A' }, root });
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const utils = renderApp();
-    const column = (name: string) => utils.container.querySelector<HTMLElement>(`[data-column="${name}"]`)!;
+    const group = (name: string) => utils.container.querySelector<HTMLElement>(`[data-group="${name}"]`)!;
     // 真实流程里打开项目时会读一次；这里直接摆好了状态，所以手动触发那一次读取。
     await act(async () => {
       await useStore.getState().refresh();
     });
-    expect(within(column('需求')).getByRole('button', { name: 't' }).textContent).toMatch(/0\/1/);
+    expect(within(group('需求')).getByRole('button', { name: 't' }).textContent).toMatch(/0\/1/);
 
     // AI 在会话里勾掉了这条待办
     const change = (await getDirByPath(root, 'openspec/changes/t'))!;
     await change.writeText('tasks.md', '- [x] 1.1 一');
-    expect(within(column('需求')).getByRole('button', { name: 't' }).textContent).toMatch(/0\/1/);
+    expect(within(group('需求')).getByRole('button', { name: 't' }).textContent).toMatch(/0\/1/);
 
     await act(async () => {
       vi.advanceTimersByTime(POLL_MS);
     });
-    expect(within(column('等你验收')).getByRole('button', { name: 't' }).textContent).toMatch(/1\/1/);
-    expect(within(column('需求')).queryByRole('button', { name: 't' })).toBeNull();
+    expect(within(group('等你验收')).getByRole('button', { name: 't' }).textContent).toMatch(/1\/1/);
+    expect(within(group('需求')).queryByRole('button', { name: 't' })).toBeNull();
   });
 
   it('抽屉开着，AI 改了需求的出处：5 秒内抽屉里的出处跟着变', async () => {
