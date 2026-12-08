@@ -446,3 +446,61 @@ describe('页眉上的深浅开关', () => {
     expectShown(look, 'entry');
   });
 });
+
+/** 一份文案里的每一句（嵌套的也算）。 */
+function sentences(value: unknown, out: string[] = []): string[] {
+  if (typeof value === 'string') out.push(value);
+  else if (Array.isArray(value)) value.forEach((one) => sentences(one, out));
+  else if (value && typeof value === 'object') Object.values(value).forEach((one) => sentences(one, out));
+  return out;
+}
+
+/** 使用说明里的小样：从上到下是亮的一条、并排的两个框、收底的一行。 */
+function sampleShape(page: HTMLElement) {
+  const sample = page.querySelector('.gd-board');
+  if (!sample) throw new Error('使用说明里没有看板的小样');
+  return {
+    shape: [...sample.children].map((node) => node.className),
+    text: sample.textContent,
+    // 只是画个样子，读屏不念
+    hidden: sample.getAttribute('aria-hidden'),
+  };
+}
+
+describe('使用说明跟着深浅走', () => {
+  it('[关键] 选了浅色，点开是浅色，每一句和定稿一样、小样是新排法；开着的时候换成深色不用刷新就变，文字和小样没变', async () => {
+    mount();
+    await screen.findAllByRole('button', { name: '开始享受' });
+    setMode('light');
+    goTo({ name: 'board', projectName: 'proj-A' }, true);
+    await userEvent.click(screen.getByTestId('open-guide'));
+    const page = () => screen.getByRole('dialog', { name: guide.title });
+    expectShown('light', 'project');
+    // 每一句都在，一个字不多不少（整页的文字就是这几句拼起来的）
+    const text = page().textContent!;
+    for (const sentence of sentences(guide)) expect(text, sentence).toContain(sentence);
+    const before = sampleShape(page());
+    expect(before.shape).toEqual(['gd-band', 'gd-pair', 'gd-arch']);
+    expect(before.hidden).toBe('true');
+    expect(before.text).toBe('等你验收需求执行已归档');
+
+    // 换成深色：使用说明还开着，不用刷新
+    setMode('dark');
+    expect(useStore.getState().guideOpen).toBe(true);
+    expectShown('dark', 'project');
+    expect(page().textContent).toBe(text);
+    expect(sampleShape(page())).toEqual(before);
+  });
+
+  it('停在「跟随系统」，开着的时候系统切成深色：使用说明跟着变，还开着', async () => {
+    mount();
+    await screen.findAllByRole('button', { name: '开始享受' });
+    goTo({ name: 'board', projectName: 'proj-A' }, true);
+    await userEvent.click(screen.getByTestId('open-guide'));
+    expectShown('light', 'project');
+    act(() => setSystemDark(true));
+    expect(useStore.getState().guideOpen).toBe(true);
+    expectShown('dark', 'project');
+    expect(screen.getByRole('dialog', { name: guide.title })).toBeInTheDocument();
+  });
+});

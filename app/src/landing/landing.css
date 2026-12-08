@@ -732,11 +732,12 @@
 }
 
 /* ---------- 使用说明：画在页面布局之外的一层，盖住整个页面 ---------- */
+/* 深浅跟着进了项目的页面走：颜色都是 index.css 里那套变量（任务夹 light-dark-and-waiting-first，design 第 8 条）。版式、断点、五张图没动。 */
 .gd {
-  /* 放大的规矩同入口页（--u、--b、--b1 的意思见 .ld）。这一页是读的文字，只用 --b，最多 2 倍。 */
-  --u: min(calc(100vw / 1280), calc(100vh / 720));
-  --b: min(var(--u), 2px);
-  --b1: max(1px, var(--b));
+  /* 放大交给 body 的 zoom（长期决策 ADR 0009），这一页自己不再放大：三个量固定成 1px，引用 --b1 的地方一处不用改。 */
+  --u: 1px;
+  --b: 1px;
+  --b1: 1px;
   position: fixed;
   inset: 0;
   /* 压在 antd 的抽屉、弹窗上面 */
@@ -745,15 +746,11 @@
   /* 横向不许滚：左上角那团光晕比页面宽，不能让它撑出横向滚动条 */
   overflow-x: hidden;
   overscroll-behavior: contain;
-  color-scheme: dark;
-  /* 这一页自己滚动时滚动条也是深的（光靠 color-scheme 不一定变深，同 App 里入口页那一段） */
-  scrollbar-color: #3d4666 #0b1024;
-  background:
-    radial-gradient(circle calc(320 * var(--b1)) at calc(160 * var(--b1)) calc(80 * var(--b1)), rgba(47, 84, 235, 0.22), transparent) no-repeat,
-    #070b18;
-  color: #f2f5ff;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI',
-    'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  /* 配色和滚动条跟着 <html> 上写的走（App 里那段代码），这一页不自己定颜色 */
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+  background: var(--tex), var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
   -webkit-font-smoothing: antialiased;
   container-type: inline-size;
 }
@@ -767,8 +764,8 @@
   gap: calc(16 * var(--b1));
   padding: calc(18 * var(--b1)) calc(48 * var(--b1));
   /* 吸顶的页首要不透明，不然内容滚到它下面会透出来 */
-  background: #070b18;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--bg);
+  border-bottom: 1px solid var(--bar-line);
 }
 .gd-brand {
   display: flex;
@@ -786,7 +783,7 @@
   font-size: calc(12 * var(--b1));
   font-weight: 800;
   color: #fff;
-  background: linear-gradient(135deg, #2f54eb 0%, #85a5ff 100%);
+  background: var(--grad);
 }
 .gd-title {
   font-size: calc(17 * var(--b1));
@@ -802,28 +799,28 @@
   padding: 0 calc(16 * var(--b1));
   font: inherit;
   font-size: calc(14 * var(--b1));
-  color: #dfe5f7;
+  color: var(--ink);
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: calc(10 * var(--b1));
+  background: var(--btn-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--btn-r);
 }
 .gd-close:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--surface-3);
 }
 .gd-close:focus-visible {
-  outline: 2px solid #a9bfff;
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .gd-main {
   position: relative;
-  max-width: max(840px, calc(840 * var(--b)));
+  max-width: 840px;
   margin: 0 auto;
   padding: calc(16 * var(--b1)) calc(48 * var(--b1)) calc(88 * var(--b1));
 }
 .gd-sec {
   padding: calc(48 * var(--b1)) 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid var(--line);
 }
 .gd-sec:first-child {
   border-top: 0;
@@ -832,11 +829,22 @@
   margin: 0 0 calc(14 * var(--b1));
   font-size: calc(13 * var(--b1));
   letter-spacing: 0.22em;
-  color: #85a5ff;
+  color: var(--accent);
 }
+
+/* 浅色里强调色直接压在页面底色和光上，要更深一档才看得清（同看板标题上那句小字） */
+:root[data-look='light'] .gd-kicker {
+  color: var(--accent-strong);
+}
+/* 同理：「你出场」那一行是染色的底，浅色里强调色压上去只有 3.87（contrast.test.ts 实算），也换深一档 */
+:root[data-look='light'] .gd-stage small {
+  color: var(--accent-strong);
+}
+
 .gd-h2 {
   margin: 0;
-  font-size: max(clamp(26px, 2.6cqw, 32px), calc(32 * var(--b)));
+  /* 窗口比小样小的时候跟着缩一点：--gd-fit 是缩小的倍数（最大 1），由设放大的那段代码写在 <html> 上；没写就按 1 算 */
+  font-size: max(clamp(26px, 2.6cqw, 32px), calc(32 * var(--gd-fit, 1px)));
   font-weight: 700;
   line-height: 1.3;
 }
@@ -844,30 +852,29 @@
   margin: calc(16 * var(--b1)) 0 0;
   font-size: calc(18 * var(--b1));
   line-height: 1.85;
-  color: #dfe5f7;
 }
 .gd-quote {
   margin: calc(22 * var(--b1)) 0 0;
   padding: calc(18 * var(--b1)) calc(22 * var(--b1));
   font-size: calc(18 * var(--b1));
   line-height: 1.7;
-  color: #fff;
-  border: 1px solid rgba(133, 165, 255, 0.42);
+  color: var(--callout-ink);
+  border: 1px solid var(--callout-line);
   border-radius: calc(14 * var(--b1));
-  background: rgba(47, 84, 235, 0.14);
+  background: var(--callout-bg);
 }
 .gd-quote small {
   display: block;
   margin-bottom: calc(6 * var(--b1));
   font-size: calc(13 * var(--b1));
   letter-spacing: 0.08em;
-  color: #a9bfff;
+  color: var(--lit-ink);
 }
 .gd-note {
   margin: calc(14 * var(--b1)) 0 0;
   font-size: calc(15 * var(--b1));
   line-height: 1.7;
-  color: #6f7a99;
+  color: var(--ink-3);
 }
 
 /* 五个阶段：一行一站，各配一张小图 */
@@ -883,13 +890,16 @@
   gap: calc(20 * var(--b1));
   align-items: center;
   padding: calc(10 * var(--b1)) calc(18 * var(--b1)) calc(10 * var(--b1)) calc(10 * var(--b1));
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--line);
   border-radius: calc(16 * var(--b1));
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
 }
 .gd-stage--you {
-  border-color: rgba(133, 165, 255, 0.42);
-  background: rgba(47, 84, 235, 0.1);
+  border-color: var(--lit-line);
+  background: var(--lit-bg);
 }
 .gd-stage img {
   display: block;
@@ -907,37 +917,56 @@
   margin-top: calc(2 * var(--b1));
   font-size: calc(12 * var(--b1));
   letter-spacing: 0.08em;
-  color: #85a5ff;
+  color: var(--accent);
 }
 .gd-stage dd {
   margin: 0;
   font-size: calc(16 * var(--b1));
   line-height: 1.8;
-  color: #a7b0cc;
+  color: var(--ink-2);
 }
 
-/* 看板：四列的小样，「等你验收」亮着 */
+/* 看板的小样：和看板一个排法——亮的一条在最上面，它前面的两个名字并排，后面的收在底下 */
 .gd-board {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: calc(10 * var(--b1));
+  gap: calc(8 * var(--b1));
   margin: calc(28 * var(--b1)) 0 0;
+  padding: calc(14 * var(--b1));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
+}
+.gd-band {
+  padding: calc(10 * var(--b1)) calc(12 * var(--b1));
+  font-size: calc(13 * var(--b1));
+  font-weight: 600;
+  color: var(--lit-ink);
+  background: var(--lit-bg);
+  border: 1px solid var(--lit-line);
+  border-radius: var(--r);
+  box-shadow: var(--lit-glow);
+}
+.gd-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(8 * var(--b1));
 }
 .gd-col {
-  height: calc(88 * var(--b1));
-  padding: calc(12 * var(--b1));
-  font-size: calc(14 * var(--b1));
+  padding: calc(10 * var(--b1)) calc(12 * var(--b1));
+  font-size: calc(13 * var(--b1));
   font-weight: 600;
-  color: #a7b0cc;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: calc(10 * var(--b1));
-  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink-2);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
 }
-.gd-col--hot {
-  color: #fff;
-  border: 2px solid #5b7cff;
-  background: rgba(47, 84, 235, 0.22);
-  box-shadow: 0 0 24px rgba(47, 84, 235, 0.3);
+.gd-arch {
+  padding: calc(4 * var(--b1)) calc(6 * var(--b1));
+  font-size: calc(13 * var(--b1));
+  color: var(--ink-2);
 }
 .gd-cols {
   margin: calc(6 * var(--b1)) 0 0;
@@ -948,7 +977,7 @@
   grid-template-columns: 5.6em minmax(0, 1fr);
   gap: calc(12 * var(--b1));
   padding: calc(12 * var(--b1)) 0;
-  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+  border-top: 1px dashed var(--line);
 }
 .gd-cols > div:first-child {
   border-top: 0;
@@ -957,13 +986,13 @@
   font-size: calc(16 * var(--b1));
   font-weight: 600;
   line-height: 1.8;
-  color: #f2f5ff;
+  color: var(--ink);
 }
 .gd-cols dd {
   margin: 0;
   font-size: calc(16 * var(--b1));
   line-height: 1.8;
-  color: #a7b0cc;
+  color: var(--ink-2);
 }
 
 /* 窄屏（宽度不到 768）：照小样做，「回到看板」只留 ✕，读出来的名字不变 */
@@ -995,9 +1024,6 @@
   }
   .gd-stage dd {
     grid-column: 1 / -1;
-  }
-  .gd-board {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .gd-cols > div {
     grid-template-columns: 1fr;

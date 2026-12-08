@@ -181,11 +181,14 @@ describe('整页按小样等比放大（样式表）', () => {
     expect(rows).toContain('margin-inline: auto;');
   });
 
-  it('首屏以下和使用说明是读的文字：跟着放大，但不超过 2 倍', () => {
+  it('首屏以下是读的文字：跟着放大，但不超过 2 倍', () => {
     expect(value(rule('.ld-in {'), 'max-width')).toBe('max(1080px, calc(1080 * var(--b)))');
     expect(value(rule('.ld-h2 {'), 'font-size')).toBe('max(clamp(30px, 3.6cqw, 46px), calc(46 * var(--b)))');
-    expect(value(rule('.gd {'), '--b')).toBe('min(var(--u), 2px)');
-    expect(value(rule('.gd-main {'), 'max-width')).toBe('max(840px, calc(840 * var(--b)))');
+  });
+
+  it('使用说明自己不再放大（放大交给 body 的 zoom，任务夹 light-dark-and-waiting-first）：它的量都是 1px，最宽就是 840', () => {
+    expect(value(rule('.gd {'), '--b')).toBe('1px');
+    expect(value(rule('.gd-main {'), 'max-width')).toBe('840px');
   });
 
   it('窄屏的标题只跟着宽度走，不被矮窗口的高度放大', () => {

@@ -23,6 +23,10 @@ const STEP_IMAGES: Record<string, string> = {
  */
 export default function UsageGuide() {
   const closeGuide = useStore((s) => s.closeGuide);
+  // 小样里亮的那一条排在第几个：它前面的并排，后面的收底
+  const hotAt = guide.board.columns.indexOf(guide.board.hot);
+  const before = guide.board.columns.slice(0, hotAt);
+  const after = guide.board.columns.slice(hotAt + 1);
 
   // 盖着的那一页不许滚。它的滚动条要是还在，会露在这一页的最右边（进了项目以后那条是浅色的），
   // 人也能在它上面把底下的页面滚走。关掉时恢复，滚动位置也回到原来的地方。
@@ -83,10 +87,19 @@ export default function UsageGuide() {
         <section className="gd-sec">
           <p className="gd-kicker">{guide.board.kicker}</p>
           <h2 className="gd-h2">{guide.board.title}</h2>
-          {/* 看板的小样只是画个样子，读的人听下面逐列的说明 */}
+          {/* 看板的小样只是画个样子，读的人听下面逐组的说明：和看板一个排法——亮的那一条在最上面，
+              它前面的名字并排成两个框，它后面的名字收在底下 */}
           <div className="gd-board" aria-hidden="true">
-            {guide.board.columns.map((column) => (
-              <div key={column} className={`gd-col${column === guide.board.hot ? ' gd-col--hot' : ''}`}>
+            <div className="gd-band">{guide.board.hot}</div>
+            <div className="gd-pair">
+              {before.map((column) => (
+                <div key={column} className="gd-col">
+                  {column}
+                </div>
+              ))}
+            </div>
+            {after.map((column) => (
+              <div key={column} className="gd-arch">
                 {column}
               </div>
             ))}

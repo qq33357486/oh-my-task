@@ -13,6 +13,8 @@ import { COMPONENTS, themeFor } from './seeds';
  */
 
 const css = readFileSync(join(process.cwd(), 'src/index.css'), 'utf8');
+/** 入口页和使用说明的样式表：使用说明那一页的颜色从这里读。 */
+const landing = readFileSync(join(process.cwd(), 'src/landing/landing.css'), 'utf8');
 
 /** 样式表里某个选择器那一条规则里的全部变量。找不到就报错，不算通过。 */
 function varsOf(selector: string): Record<string, string> {
@@ -32,10 +34,10 @@ const LOOKS: Record<Look, Record<string, string>> = { dark: DARK, light: { ...DA
  * 样式表里某个选择器那一条规则里写的文字颜色：是变量的就还给它变量的名字，交给 layerColor 再解析。
  * 找不到这条规则、或者里面没有 `color`，就报错，不算通过。
  */
-function colorOf(selector: string): string {
-  const start = css.indexOf(selector);
+function colorIn(sheet: string, selector: string): string {
+  const start = sheet.indexOf(selector);
   if (start < 0) throw new Error(`样式表里找不到「${selector}」`);
-  const color = /(?:^|[;\s])color:\s*([^;]+);/.exec(css.slice(start, css.indexOf('}', start)))?.[1];
+  const color = /(?:^|[;\s])color:\s*([^;]+);/.exec(sheet.slice(start, sheet.indexOf('}', start)))?.[1];
   if (!color) throw new Error(`「${selector}」这条规则里没有写 color`);
   return color.trim().replace(/^var\((.+)\)$/, '$1');
 }
@@ -67,6 +69,7 @@ function worldOf(look: Look): World {
 
 /**
  * 一层怎么写：`--变量`、`token:令牌`（antd 实算的）、`button:令牌`（只管按钮的那几个）、
+ * `landing:选择器`（使用说明的样式表里，这条规则写的文字颜色）、
  * `GLOW0`、`GLOW1`、`GLOW2`（第几团光的中心），或者直接写颜色。
  */
 type Layer = string;
@@ -89,6 +92,8 @@ function layerColor(world: World, ref: Layer): Color {
   if (/^GLOW[0-2]$/.test(ref)) return { rgb: pickGlow(world, Number(ref.slice(4))), alpha: 1 };
   if (ref.startsWith('token:')) return pick(world.tokens, ref.slice(6));
   if (ref.startsWith('button:')) return pick({ ...(COMPONENTS[world.look] as { Button?: object }).Button }, ref.slice(7));
+  // 使用说明的样式表里写的是变量的名字：再按变量去取
+  if (ref.startsWith('landing:')) return layerColor(world, colorIn(landing, ref.slice('landing:'.length)));
   if (ref.startsWith('--')) return pick(world.vars, ref);
   return parseColor(ref);
 }
@@ -170,8 +175,8 @@ function rows(): Row[] {
 
   // 看板。「看板」那句小字用的哪个颜色从样式原文里读：浅色里样式表另写了一条，换成更深一档的强调色
   out.push(
-    { where: '「看板」那句小字', look: 'dark', fg: colorOf('.board__kicker {'), on: [['GLOW0']] },
-    { where: '「看板」那句小字', look: 'light', fg: colorOf(":root[data-look='light'] .board__kicker {"), on: [['GLOW0']] },
+    { where: '「看板」那句小字', look: 'dark', fg: colorIn(css, '.board__kicker {'), on: [['GLOW0']] },
+    { where: '「看板」那句小字', look: 'light', fg: colorIn(css, ":root[data-look='light'] .board__kicker {"), on: [['GLOW0']] },
   );
   both({ where: '四个数里已勾的那一个', fg: '--ink', on: [['GLOW1']] });
   both({ where: '四个数里没勾的那几个', fg: '--ink-2', on: [['GLOW1']] });
@@ -209,15 +214,32 @@ function rows(): Row[] {
     { where: '直接压在光上的次要字', look: 'light', fg: '--ink-2', on: onAnyGlow, is: 5.61 },
   );
 
-  // 使用说明
-  both({ where: '使用说明的正文、已归档那一行', fg: '--ink-2', on: onAnyGlow });
-  // 小样的两个框是卡片压在面板上，人滚动的时候哪一团光都可能在它底下
+  // 使用说明：这一页跟着深浅走，用哪个颜色从它自己的样式表（landing.css）里读。人滚动的时候哪一团光都可能在底下
   out.push(
-    { where: '使用说明小样里的两个框', look: 'dark', fg: '--ink-2', on: onAnyGlow.map((g) => ['--surface-2', '--surface', ...g]), is: 4.64 },
-    { where: '使用说明小样里的两个框', look: 'light', fg: '--ink-2', on: onAnyGlow.map((g) => ['--surface-2', '--surface', ...g]) },
+    { where: '使用说明里 01、02、03 的小字', look: 'dark', fg: 'landing:.gd-kicker {', on: [['GLOW0']] },
+    { where: '使用说明里 01、02、03 的小字', look: 'light', fg: "landing::root[data-look='light'] .gd-kicker {", on: [['GLOW0']] },
   );
-  both({ where: '使用说明里五个阶段的小字', fg: '--accent', on: onAnyGlow.map((g) => ['--surface', ...g]) });
-  both({ where: '使用说明里引用框的小字、小样里亮的那一条', fg: '--lit-ink', on: [...onAnyGlow.map((g) => ['--callout-bg', ...g]), ['--lit-bg', '--surface', 'GLOW1', 'GLOW2']] });
+  // 标题、正文、阶段名自己不写颜色，跟着 .gd 那一条
+  both({ where: '使用说明的二级标题、正文、五个阶段的阶段名', fg: 'landing:.gd {', on: onAnyGlow });
+  both({ where: '使用说明里的备注小字', fg: 'landing:.gd-note {', on: onAnyGlow });
+  both({ where: '使用说明里「回到看板」的字', fg: 'landing:.gd-close {', on: [['--btn-bg']] });
+  both({ where: '使用说明里可以直接抄的那一句', fg: 'landing:.gd-quote {', on: onAnyGlow.map((g) => ['--callout-bg', ...g]) });
+  both({ where: '使用说明里引用框的小字', fg: 'landing:.gd-quote small {', on: onAnyGlow.map((g) => ['--callout-bg', ...g]) });
+  // 五个阶段：普通的框和「你出场」的框底色不一样；浅色里小字换深一档的强调色
+  const stageBgs = [...onAnyGlow.map((g) => ['--surface', ...g]), ...onAnyGlow.map((g) => ['--lit-bg', ...g])];
+  out.push(
+    { where: '使用说明里五个阶段的小字', look: 'dark', fg: 'landing:.gd-stage small {', on: stageBgs },
+    { where: '使用说明里五个阶段的小字', look: 'light', fg: 'landing::root[data-look=\'light\'] .gd-stage small {', on: stageBgs },
+  );
+  both({ where: '使用说明里五个阶段的说明', fg: 'landing:.gd-stage dd {', on: stageBgs });
+  both({ where: '使用说明里逐组的说明', fg: 'landing:.gd-cols dd {', on: onAnyGlow });
+  both({ where: '使用说明小样里亮的那一条', fg: 'landing:.gd-band {', on: onAnyGlow.map((g) => ['--lit-bg', '--surface', ...g]) });
+  // 小样的两个框是卡片压在面板上
+  out.push(
+    { where: '使用说明小样里并排的两个框', look: 'dark', fg: 'landing:.gd-col {', on: onAnyGlow.map((g) => ['--surface-2', '--surface', ...g]), is: 4.64 },
+    { where: '使用说明小样里并排的两个框', look: 'light', fg: 'landing:.gd-col {', on: onAnyGlow.map((g) => ['--surface-2', '--surface', ...g]) },
+  );
+  both({ where: '使用说明小样里收底的那一行', fg: 'landing:.gd-arch {', on: onAnyGlow.map((g) => ['--surface', ...g]) });
 
   return out;
 }
