@@ -125,6 +125,11 @@ function rows(): Row[] {
     { where: '主按钮按下时的兜底实色，白字压着', look: 'light', fg: '#ffffff', on: [['button:colorPrimaryActive']], is: 8.63 },
   );
 
+  // 深浅开关：轨道不透明，字只压在轨道上
+  both({ where: '深浅开关没选中的两档', fg: '--ink-2', on: [['--seg-track']] });
+  both({ where: '深浅开关悬停时的字', fg: '--ink', on: [['--seg-track']] });
+  both({ where: '深浅开关选中的那一档', fg: '--ink', on: [['--seg-on', '--seg-track']] });
+
   // 状态页、忙碌提示
   both({ where: '出错提示的标题和正文', fg: 'token:colorText', on: [['token:colorErrorBg']] });
   both({ where: '提示（还没有任务系统）的标题和正文', fg: 'token:colorText', on: [['token:colorInfoBg']] });

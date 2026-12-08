@@ -48,6 +48,8 @@
 7. **antd 6 的提示框（Alert）**（2026-12-09 看 `antd/es/alert/style/index.js`）：标题用 `colorTextHeading`，正文用 `colorText`；状态色只用在底色、边线和图标上。`colorErrorBg` 这类底色是不透明的实色，由种子经 antd 的调色算法算出来，不是按透明度叠的淡色。种子变了底色跟着变，种子取深了底色会发灰（把 `colorWarning` 设成 `#874d00`，底色成了 `#c7c2b3`）。深色算法下文字色也不是种子本身（种子 `#ff7875` 算出来是 `#dc6966`）。所以状态色只设 `colorError`，别的对比度测试里用探针读实际令牌再算。
 8. **antd 6 的按钮在悬停、按下时换颜色**（2026-12-09 看 `antd/es/button/style/token.js`、`variant.js`，并用 `@ant-design/cssinjs` 的 `extractStyle` 把登记出来的 CSS 变量抄下来对过）：普通按钮的字和边线换成 `colorPrimaryHover`，按下换成 `colorPrimaryActive`；危险按钮（「重试」）的字换成 `colorErrorHover`、`colorErrorActive`；主按钮的底换成 `colorPrimaryHover`、`colorPrimaryActive`，字始终是白。`components.Button` 里写的同名令牌只管按钮：和全局不一样的，antd 在按钮那一层另登记一份；和全局一样的（比如深色的 `colorPrimaryActive`）不另登记，落到全局那一个。
 9. **不用开选目录的弹窗也能进项目**（2026-12-09，隔离的无头 Edge 158，开发服务器）：在页面里动态拿到它正在用的那一份 `/src/store.ts`，再拿 `/src/test/fakeDir.ts` 造一个内存里的假目录，调 `open`，看板照样画出来（三个任务夹分别落在需求、执行、等你验收）。验收量版式用这一条，见第 12 条。
+10. **antd 6.7.2 画出来的类名**（2026-12-09 看 `@rc-component/drawer` 的 `DrawerPanel.js`、`DrawerPopup.js` 和 `antd/es/button/button.js`，并在无头 Edge 里量过算出来的样式）：抽屉的面板是 `.ant-drawer-section`，页面上没有 `.ant-drawer-content`；`<Button disabled>` 只有 `disabled` 属性，没有 `.ant-btn-disabled` 这个类（只有带 `href` 的链接型按钮才有）。第 2 组的样式表里抽屉面板那一条写的是 `.ant-drawer-content`，一直没生效——antd 默认的底色和小样接近，截图看不出来；做第 3 组时查出，已经改成 `.ant-drawer-section`，无头 Edge 里量到面板上是 `--drawer-bg`、左边线和毛玻璃。以后靠 `App.skin.test.tsx` 里「样式表里没有空规则」那一条盯着：样式表里每一条规则选中的东西，页面从启动走到各个页面、各个弹层，都得见到过一次。另：antd 的样式插在 `<head>` 最前面，应用的样式表排在它后面，两边写到同一个选择器时应用的赢。
+11. **深浅开关和过渡，无头 Edge 158 里量过的**（2026-12-09，开发服务器）：开关的轨道 32 高（里面 26，上下各留 2）、字 12 号、字重 500、图标 14×14、图标和字隔 6；没选中的两档是 `--ink-2`，悬停和选中是 `--ink`；用真鼠标点「深色」，存的、档位、`data-look`、勾上的那一个都换过来了。切深浅时页眉的底色在 0.2 秒左右从一档渐变到另一档（40 毫秒、90 毫秒、150 毫秒各量了一次，都在半路上，260 毫秒到位）；把浏览器设成「减少动态效果」以后，过渡规则不在了，切换当场就是另一个颜色。
 
 **小样在哪**：在本机会话的可视化目录里，不在仓库：
 
@@ -348,9 +350,9 @@ export function fitFor(width: number, height: number): number {
 
 出处：proposal「定下的几条」第 7 条。
 
-- 进了项目的根元素下面，所有元素的颜色（底色、文字色、边框色）过渡 0.2 秒。写成一条规则，只管这三个属性；antd 自己写了过渡的组件（按钮悬停等）照它自己的。
-- `@media (prefers-reduced-motion: reduce)` 下这条规则不生效，直接变。入口页的流光已经有同样的处理。
-- 测试环境里量不出过渡，只验「设了减少动态效果时那条规则不在」。真机上顺不顺，Edge 里看一眼。
+- 进了项目的根元素下面，所有元素的颜色（底色、文字色、边框色）过渡 0.2 秒。写成一条规则，只管这三个属性；antd 自己写了过渡的组件（按钮悬停等）照它自己的。画在页面布局之外的几样也管到：抽屉、确认框、菜单、使用说明。
+- 这条规则包在 `@media (prefers-reduced-motion: no-preference)` 里：没设「减少动态效果」时才有，设了就不在，直接变（浏览器不认这个条件时也不做过渡，落在保守的那一边）。选择器用 `:where(...)`，不加分量的优先级。入口页的流光已经有同样的处理。
+- 自动测试读样式原文，两种设置各验一遍（`skin.test.ts`）。无头 Edge 里量过：过渡真的发生，约 0.2 秒；设了「减少动态效果」当场就变（事实 11）。真机上顺不顺，人在 Edge 里看一眼。
 
 ### 11. 测试怎么改
 
@@ -363,21 +365,23 @@ export function fitFor(width: number, height: number): number {
 | `app/src/test/boot.ts`（新） | 从 `index.html` 的原文里抠出启动脚本、在 jsdom 里跑；抠不到就报错 |
 | `app/src/theme/look.test.ts`（新） | 表驱动：`parseMode`、`resolveLook`、`readMode`（存储是 null、取的时候抛错、存了不认识的值）、`writeMode`（写的时候抛错不冒出来）；`shownLook`；`guessLanding`（两笔记录各两种、存储失败）；`rememberLanding`、`rememberTab`、`tabWasSet`（每一种存储失败各一行） |
 | `app/src/theme/boot.test.ts`（新） | 抠出 `index.html` 里的内联脚本跑，和 `resolveLook`、`guessLanding` 比（第 2 条的 40 种）；存储每一处都读不了、问系统也问不到各一行；脚本在 `<head>` 里、模块脚本之前 |
-| `app/src/theme/seeds.ts`、`seeds.test.tsx`（新） | 深浅两套种子和 `components.Button`；用 `theme.getDesignToken` 把事实 2 和第 4 条种子表的值钉住；用 `extractStyle` 把 antd 给按钮登记的悬停、按下颜色钉住（去掉其中一个，测试会红） |
-| `app/src/theme/skin.test.ts`（新） | 样式原文里最外面一层的底色：默认是 `#070b18`、`data-enter` 时是 `--bg`、「还在启动」那一层是透明的 |
+| `app/src/theme/seeds.ts`、`seeds.test.tsx`（新） | 深浅两套种子、`components.Button` 和 `components.Segmented`；用 `theme.getDesignToken` 把事实 2 和第 4 条种子表的值钉住；用 `extractStyle` 把 antd 给按钮登记的悬停、按下颜色钉住（去掉其中一个，测试会红）；开关的几个令牌也钉住 |
+| `app/src/test/css.ts`、`css.test.ts`（新） | 把样式原文拆成一条条规则、按逗号拆选择器、去掉悬停按下的小工具；表驱动的测试 |
+| `app/src/theme/skin.test.ts`（新） | 样式原文里最外面一层的底色：默认是 `#070b18`、`data-enter` 时是 `--bg`、「还在启动」那一层是透明的；开关的皮（边、影子、图标 14、隔 6）；过渡规则只在「没有设减少动态效果」的条件下才有，设了就不生效 |
 | `app/src/theme/scale.test.ts`（新） | 表驱动：规格里那几档，再加几档边界；`fitFor` |
-| `app/src/theme/contrast.test.ts`（新） | 表驱动，见第 4 条；antd 的颜色用探针读实际令牌；悬停、按下各一行 |
+| `app/src/theme/contrast.test.ts`（新） | 表驱动，见第 4 条；antd 的颜色用探针读实际令牌；悬停、按下各一行；深浅开关的三处 |
 | `app/src/theme/ThemeSwitch.test.tsx`（新） | 三档的文字和顺序、点了马上变、跟着系统变、存不住 |
 | `app/src/components/Board.test.tsx` | 「四列看板」那几条重写成「等你优先」：顺序、标题、四个数、亮的那一条、空的那一块、两组的小字；卡面的细线和没有待办清单的卡也写在这里（现在卡面的断言就在这个文件里）。快照重拍 |
 | `app/src/components/Board.archived.test.tsx` | `[data-column="已归档"]` 换成 `[data-group="已归档"]`；展开后是卡片 |
 | `app/src/App.fix.test.tsx` | 第 109 行的 `[data-column="…"]` 换成 `[data-group="…"]`，断言一个字不改 |
-| `app/src/App.test.tsx` | 「入口页是整页深色」那条重写：选了浅色、进了项目以后各是什么样；页眉换行的样式原文（第 2 组做）；`.app-header__project` 的断言挪到非看板的页面 |
-| `app/src/App.look.test.tsx`（新） | 入口页不动；每一页都是同一种深浅（连点开卡片、使用说明、忙碌提示）；深色和浅色的滚动条；第一帧就是那一档（存的四档 × 系统深浅，四个方向都有，一打开直接进上次的目录）；停在入口页的每一帧都是深色；打开的那一下按哪一页铺底色、猜错了怎么收场、启动完记一笔 |
+| `app/src/App.test.tsx` | 「入口页是整页深色」那条重写：选了浅色、进了项目以后各是什么样；入口页上没有深浅开关、进了项目页眉上有（第 3 组做）；页眉换行的样式原文（第 2 组做）；`.app-header__project` 的断言挪到非看板的页面 |
+| `app/src/App.look.test.tsx`（新） | 入口页不动；每一页都是同一种深浅（连点开卡片、使用说明、忙碌提示）；深色和浅色的滚动条；第一帧就是那一档（存的四档 × 系统深浅，四个方向都有，一打开直接进上次的目录）；停在入口页的每一帧都是深色；打开的那一下按哪一页铺底色、猜错了怎么收场、启动完记一笔；点开关跟着系统变、手动选的记得住、选回跟随系统（第 3 组做） |
+| `app/src/App.skin.test.tsx` | 还是只读（第 3 组接上开关以后，三档改成真的点开关）；抽屉宽 560；「样式表里没有空规则」：样式表里每一条规则选中的东西，页面从启动走到各个页面、各个弹层都得见到过一次（事实 10） |
 | `app/src/landing/UsageGuide.test.tsx` | 滚动条颜色那条改成比变量；「四列小样」那条改成新排法；加深浅 |
 | `app/src/App.guide.test.tsx` | 照过，不改（五种页面点开、关掉回去） |
 | `app/src/components/TaskDetail.test.tsx` | 照过，不改（详情不变） |
 | `app/src/landing/copy.test.ts` | 照过，不改 |
-| `app/src/components/copy.test.ts`（新） | 看板和开关的文字，另存一份期望的逐字比 |
+| `app/src/components/copy.test.tsx`（新） | 看板和开关的文字，另存一份期望的逐字比（要画出开关来对，所以是 `.tsx`） |
 | 其余 `App.*.test.tsx`、`store.*.test.ts` | 照过，不改。有靠页眉里的文字找按钮的，改选择器不算改断言 |
 
 样例规格里的「四列看板」（`TaskDetail.test.tsx`、`App.switch.test.tsx`、`provenance.test.ts`、`store.board.test.ts`、`store.detail.test.ts` 里当假文档用的那几句）是测试数据，不是这个产品的叫法，不改；待办 4.6 搜「四列」时把它们列为例外。

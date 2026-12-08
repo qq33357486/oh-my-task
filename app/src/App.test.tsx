@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App as AntApp } from 'antd';
 import type { ReactNode } from 'react';
@@ -214,12 +214,15 @@ describe('页面刚打开', () => {
     warn.mockRestore();
   });
 
-  it('入口页是整页深色：配色和滚动条是深的；进了项目跟着深浅走，滚动条也跟着', async () => {
+  it('入口页是整页深色：配色和滚动条是深的，也没有深浅开关；进了项目跟着深浅走，滚动条也跟着，页眉上有开关', async () => {
     mount();
     await screen.findAllByRole('button', { name: '开始享受' });
     expect(document.documentElement.style.colorScheme).toBe('dark');
     // 滚动条的颜色另写了一遍：光靠 color-scheme，滚动条不一定跟着变深
     expect(document.documentElement.style.scrollbarColor).toBe('rgb(61, 70, 102) rgb(11, 16, 36)');
+    // 入口页上没有深浅开关：开关和它的三个选项都找不到
+    expect(screen.queryByRole('radiogroup', { name: '深浅开关' })).toBeNull();
+    for (const name of ['跟随系统', '浅色', '深色']) expect(screen.queryByRole('radio', { name })).toBeNull();
     act(() => {
       useStore.setState({ view: { name: 'board', projectName: 'proj-A' }, root: fakeDir('proj-A', { '.omt': {}, openspec: {} }) });
     });
@@ -227,6 +230,12 @@ describe('页面刚打开', () => {
     expect(document.documentElement.getAttribute('data-look')).toBe('light');
     expect(document.documentElement.style.colorScheme).toBe('light');
     expect(document.documentElement.style.scrollbarColor).toBe('rgba(20, 24, 50, 0.28) rgb(243, 244, 249)');
+    // 进了项目，页眉上才有开关：三个选项依次是这三档，停在「跟随系统」
+    const group = within(screen.getByRole('radiogroup', { name: '深浅开关' }));
+    expect(group.getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)).toEqual(['跟随系统', '浅色', '深色']);
+    expect(group.getByRole('radio', { name: '跟随系统' })).toBeChecked();
+    // 规格叫它「深浅开关」，不叫「暗色模式」「夜间模式」
+    expect(document.body.textContent).not.toMatch(/暗色模式|夜间模式/);
   });
 });
 

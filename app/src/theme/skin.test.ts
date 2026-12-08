@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { INDEX_CSS as css, rulesOf } from '../test/css';
 
 // 样式表也从磁盘上读原文（测试环境不处理样式）。
-const css = readFileSync(join(process.cwd(), 'src/index.css'), 'utf8');
 
 /** 样式表里某个选择器的那一条规则，到它自己的右花括号为止。找不到就报错，不算通过。 */
 function rule(selector: string): string {
@@ -43,9 +41,17 @@ describe('页眉和按钮的皮', () => {
     expect(header.match(/(^|[^-])height:/)).toBeNull();
   });
 
+  it('页眉是一条毛玻璃：半透明的底，底下透出光', () => {
+    const header = rule('.app-header {');
+    expect(header).toContain('background: var(--bar)');
+    // 按整行比：-webkit- 那一行里也带着这几个字，光用「包含」会认错
+    expect(header).toMatch(/^\s*-webkit-backdrop-filter: var\(--glass\);/m);
+    expect(header).toMatch(/^\s*backdrop-filter: var\(--glass\);/m);
+  });
+
   it('按钮是胶囊；主按钮悬停时渐变不变、提亮 8%', () => {
     expect(rule('.ant-btn.ant-btn-primary {')).toContain('border-radius: var(--btn-r)');
-    const hover = rule('.ant-btn.ant-btn-primary:not(:disabled):not(.ant-btn-disabled):hover');
+    const hover = rule('.ant-btn.ant-btn-primary:not(:disabled):hover');
     expect(hover).toContain('background: var(--grad)');
     expect(hover).toContain('filter: brightness(1.08)');
   });
@@ -57,5 +63,52 @@ describe('页眉和按钮的皮', () => {
 
   it('写死的浅色都换成变量了', () => {
     expect(css).not.toMatch(/#f5f6f8|#e8e9ec|#1f2329|#646a73|#8f959e|#f2f3f5|#f7f8fa|#fff1f0|#ffa39e|#a8071a/i);
+  });
+});
+
+describe('卡片详情的皮', () => {
+  it('面板：半透明的底、左边一道线、毛玻璃（第 2 组写错过类名，这条规则一直没生效，见 design 事实 10）', () => {
+    const panel = rule('.ant-drawer .ant-drawer-section {');
+    expect(panel).toContain('background: var(--drawer-bg)');
+    expect(panel).toContain('border-left: 1px solid var(--line-strong)');
+    expect(panel).toContain('box-shadow: var(--drawer-shadow)');
+    expect(panel).toMatch(/^\s*-webkit-backdrop-filter: var\(--glass\);/m);
+    expect(panel).toMatch(/^\s*backdrop-filter: var\(--glass\);/m);
+  });
+});
+
+describe('深浅开关的皮', () => {
+  it('外面一圈边和一层影子；里面图标 14 号、和字隔 6、字重 500', () => {
+    // 高、字号、圆角、轨道和选中的颜色在种子的 components.Segmented 里（seeds.test.tsx）
+    const outside = rule('.theme-switch.ant-segmented {');
+    expect(outside).toContain('border: 1px solid var(--line-strong)');
+    expect(outside).toContain('box-shadow: var(--shadow)');
+    const label = rule('.theme-switch.ant-segmented .ant-segmented-item-label {');
+    expect(label).toContain('gap: 6px');
+    expect(label).toContain('font-weight: 500');
+    const icon = rule('.theme-switch svg {');
+    expect(icon).toContain('width: 14px');
+    expect(icon).toContain('height: 14px');
+  });
+});
+
+describe('切深浅时的过渡', () => {
+  /** 一条过渡同时管底色、文字色、边框色的规则，在 motion 这种设置下生效的。 */
+  const colorTransitions = (motion: 'reduce' | 'no-preference') =>
+    rulesOf(css, motion).filter(
+      ({ body }) => body.includes('transition:') && body.includes('background-color') && body.includes('border-color') && /[\s,]color\s/.test(body),
+    );
+
+  it('没设「减少动态效果」：进了项目的根元素下面、几种弹层和使用说明里，所有元素的颜色 0.2 秒过渡，只管这三个属性', () => {
+    const rules = colorTransitions('no-preference');
+    expect(rules.map((rule) => rule.selector)).toEqual([':where(.app:not(.app--bare), .ant-drawer, .ant-modal, .ant-dropdown, .gd) *']);
+    // 只有一条声明：三个属性各 0.2 秒
+    expect(rules[0].body).toBe('transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;');
+    // 包在 :where 里，不加分量的优先级：antd 自己写了过渡的组件（按钮悬停）照它自己的。入口页不在里头。
+    expect(rules[0].selector.startsWith(':where(.app:not(.app--bare)')).toBe(true);
+  });
+
+  it('设了「减少动态效果」：这条规则不生效，页面直接变', () => {
+    expect(colorTransitions('reduce')).toEqual([]);
   });
 });

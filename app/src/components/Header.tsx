@@ -3,12 +3,13 @@ import { Button, Dropdown, Modal, Space, Typography, type MenuProps } from 'antd
 import { FRAMEWORK_FILES } from '../framework/manifest';
 import { guide } from '../landing/copy';
 import { useStore } from '../store';
+import ThemeSwitch from '../theme/ThemeSwitch';
 import Brand from './Brand';
 
 const RECENT_PREFIX = 'recent:';
 
 /**
- * 页眉：当前项目名、有更新、手动刷新、切换目录菜单（最近 8 个项目，加「选别的目录」）。
+ * 页眉：当前项目名、有更新、手动刷新、使用说明、深浅开关、切换目录菜单（最近 8 个项目，加「选别的目录」）。
  * 在看板上，「刷新」是重读看板；在其它页面（还没初始化、旧版、出错），「刷新」是再探一次当前目录。
  */
 export default function Header() {
@@ -77,7 +78,7 @@ export default function Header() {
     <header className="app-header">
       <Brand />
       <Typography.Text className="app-header__project">{view.projectName}</Typography.Text>
-      <Space className="app-header__actions">
+      <Space className="app-header__actions" size={8} wrap>
         {/* 更新只在这两种页面上有：初始化的三道检查只有初始化才做，别的页面上不能绕过去。 */}
         {hasUpdate && onBoard && (
           <Button type="primary" loading={busy} onClick={confirmUpdate}>
@@ -90,6 +91,7 @@ export default function Header() {
         <Button onClick={() => useStore.getState().openGuide()} data-testid="open-guide">
           {guide.title}
         </Button>
+        <ThemeSwitch />
         <Dropdown menu={{ items, onClick }} trigger={['click']}>
           <Button>切换目录 ▾</Button>
         </Dropdown>

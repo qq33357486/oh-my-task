@@ -7,6 +7,7 @@ export const FONT_FAMILY =
 
 type Tokens = NonNullable<ThemeConfig['token']>;
 type ButtonTokens = NonNullable<NonNullable<ThemeConfig['components']>['Button']>;
+type SwitchTokens = NonNullable<NonNullable<ThemeConfig['components']>['Segmented']>;
 
 /**
  * 交给 antd 的种子色，深浅各一套。值和 `index.css` 里的 CSS 变量对得上（`contrast.test.ts` 核）。
@@ -48,14 +49,34 @@ export const SEEDS: Record<Look, Tokens> = {
 };
 
 /**
- * 单个组件的样子，深浅各一套。按钮除了圆角，还有悬停、按下时的颜色。
- * antd 默认在悬停时把普通按钮的字和边线换成主色的悬停色、危险按钮换成红色的悬停色、主按钮的底换成主色的悬停色，
- * 这几个颜色按上面的种子算出来都不到 4.5（design 第 4 条）。这里换成看得清的，只管按钮，别的组件不受影响。
+ * 单个组件的样子，深浅各一套。
+ * 按钮：除了圆角，还有悬停、按下时的颜色。antd 默认在悬停时把普通按钮的字和边线换成主色的悬停色、危险按钮换成红色的悬停色、
+ * 主按钮的底换成主色的悬停色，这几个颜色按上面的种子算出来都不到 4.5（design 第 4 条）。这里换成看得清的，只管按钮。
  */
 const PILL = { borderRadius: 999, borderRadiusLG: 999, borderRadiusSM: 999 };
 
+/** 深浅开关：胶囊形的轨道，26 高、12 号字。颜色用样式里的变量，两种深浅同一套（design 第 3 条）。 */
+const SWITCH = {
+  trackBg: 'var(--seg-track)',
+  itemColor: 'var(--ink-2)',
+  // 悬停时只把字提亮，底不变
+  itemHoverColor: 'var(--ink)',
+  itemHoverBg: 'transparent',
+  itemActiveBg: 'var(--surface-3)',
+  itemSelectedBg: 'var(--seg-on)',
+  itemSelectedColor: 'var(--ink)',
+  // 选中的那一档的影子（滑块和落在它上面的那一档都用它）
+  boxShadowTertiary: 'var(--seg-shadow)',
+  // 26 高的档 + 上下各 2 的轨道内边距
+  controlHeight: 30,
+  fontSize: 12,
+  borderRadius: 999,
+  borderRadiusSM: 999,
+} satisfies SwitchTokens;
+
 export const COMPONENTS: Record<Look, ThemeConfig['components']> = {
   dark: {
+    Segmented: SWITCH,
     Button: {
       ...PILL,
       // 普通按钮悬停、按下：字和边线换成强调色，底不变
@@ -74,6 +95,7 @@ export const COMPONENTS: Record<Look, ThemeConfig['components']> = {
     } satisfies ButtonTokens,
   },
   light: {
+    Segmented: SWITCH,
     Button: {
       ...PILL,
       defaultHoverColor: '#2f54eb',

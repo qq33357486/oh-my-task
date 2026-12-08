@@ -1,6 +1,6 @@
 import { createCache, extractStyle, StyleProvider } from '@ant-design/cssinjs';
 import { render } from '@testing-library/react';
-import { Button, ConfigProvider, theme } from 'antd';
+import { Button, ConfigProvider, Segmented, theme } from 'antd';
 import { describe, expect, it } from 'vitest';
 import type { Look } from './look';
 import { COMPONENTS, SEEDS, themeFor } from './seeds';
@@ -74,20 +74,21 @@ const HOVER: Record<Look, Record<string, string>> = {
   },
 };
 
+/** antd 登记的 CSS 变量里，选择器带某个组件的那几层盖在全局上的结果。两层都没有就是 undefined，断言会红。 */
+function effectiveVars(css: string, mark: string): Record<string, string> {
+  const global: Record<string, string> = {};
+  const own: Record<string, string> = {};
+  for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const target = selector.includes(mark) ? own : global;
+    for (const [, name, value] of body.matchAll(/(--ant-[a-z0-9-]+)\s*:\s*([^;]+);/g)) target[name] = value.trim();
+  }
+  return { ...global, ...own };
+}
+
 /**
  * 按钮实际用的 CSS 变量。antd 只在按钮这一层登记和全局不一样的那些：登记过的用它的，没登记的落到全局那一个。
  * 两个都没有就是 undefined，断言会红。
  */
-function effectiveButtonVars(css: string): Record<string, string> {
-  const global: Record<string, string> = {};
-  const button: Record<string, string> = {};
-  for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const target = selector.includes('.ant-btn') ? button : global;
-    for (const [, name, value] of body.matchAll(/(--ant-[a-z0-9-]+)\s*:\s*([^;]+);/g)) target[name] = value.trim();
-  }
-  return { ...global, ...button };
-}
-
 describe('antd 的种子加官方算法', () => {
   it.each<Look>(['dark', 'light'])('%s：算出来的令牌是定稿的那几个', (look) => {
     const token = theme.getDesignToken(themeFor(look)) as unknown as Record<string, string | number>;
@@ -128,7 +129,7 @@ describe('按钮', () => {
         </ConfigProvider>
       </StyleProvider>,
     );
-    const vars = effectiveButtonVars(extractStyle(cache, true));
+    const vars = effectiveVars(extractStyle(cache, true), '.ant-btn');
     for (const [name, value] of Object.entries(HOVER[look])) {
       expect(vars[name], `${look} 的 ${name}`).toBe(value);
     }
@@ -138,5 +139,37 @@ describe('按钮', () => {
     const token = theme.getDesignToken(themeFor(look)) as unknown as Record<string, string>;
     expect(token.colorPrimaryHover).toBe(look === 'dark' ? '#5273e0' : '#597ef7');
     expect(token.colorErrorHover).toBe(look === 'dark' ? '#e89590' : '#db373f');
+  });
+});
+
+/** 深浅开关登记出来的 CSS 变量：design 第 3 条（胶囊形、26 高、12 号字、不透明的轨道）。 */
+const SWITCH_VARS: Record<string, string> = {
+  '--ant-segmented-track-bg': 'var(--seg-track)',
+  '--ant-segmented-item-color': 'var(--ink-2)',
+  '--ant-segmented-item-hover-color': 'var(--ink)',
+  '--ant-segmented-item-hover-bg': 'transparent',
+  '--ant-segmented-item-selected-bg': 'var(--seg-on)',
+  '--ant-segmented-item-selected-color': 'var(--ink)',
+  '--ant-box-shadow-tertiary': 'var(--seg-shadow)',
+  '--ant-font-size': '12px',
+  '--ant-control-height': '30px',
+  '--ant-border-radius': '999px',
+  '--ant-border-radius-sm': '999px',
+};
+
+describe('深浅开关', () => {
+  it.each<Look>(['dark', 'light'])('%s：antd 给开关用的那几个值是我们定的，两种深浅同一套', (look) => {
+    const cache = createCache();
+    render(
+      <StyleProvider cache={cache}>
+        <ConfigProvider theme={themeFor(look)}>
+          <Segmented options={['跟随系统', '浅色']} />
+        </ConfigProvider>
+      </StyleProvider>,
+    );
+    const vars = effectiveVars(extractStyle(cache, true), '.ant-segmented');
+    for (const [name, value] of Object.entries(SWITCH_VARS)) {
+      expect(vars[name], `${look} 的 ${name}`).toBe(value);
+    }
   });
 });

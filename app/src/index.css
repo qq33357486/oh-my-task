@@ -222,6 +222,40 @@ body {
   }
 }
 
+/* ---------- 深浅开关（antd 的分段控件） ---------- */
+/* 轨道的颜色、高度、字号、圆角、选中的影子在种子的 components.Segmented 里；这里是它没有的那几样。 */
+.theme-switch.ant-segmented {
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow);
+}
+
+/* 里面是「图标 + 字」：小图标和字中间隔 6，整组居中。选择器带上 .ant-segmented，压过 antd 给的这一条。 */
+.theme-switch.ant-segmented .ant-segmented-item-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.theme-switch svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- 切深浅时的过渡 ---------- */
+/* 颜色用 0.2 秒过渡。写在「没有设减少动态效果」的条件下：系统设了，这条规则就不在，直接变。
+   选择器用 :where，不加分量的优先级：antd 自己写了过渡的组件照它自己的。入口页不在里头。 */
+@media (prefers-reduced-motion: no-preference) {
+  :where(.app:not(.app--bare), .ant-drawer, .ant-modal, .ant-dropdown, .gd) * {
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease,
+      border-color 0.2s ease;
+  }
+}
+
 /* 品牌（只在页眉用；入口页有自己的那一份） */
 .brand {
   display: flex;
@@ -289,11 +323,11 @@ body {
 }
 
 /* 悬停时字和边线换成强调色（种子里的 Button 令牌），底不变。 */
-.ant-btn:not(.ant-btn-primary):not(:disabled):not(.ant-btn-disabled):hover {
+.ant-btn:not(.ant-btn-primary):not(:disabled):hover {
   background: var(--btn-bg);
 }
 
-.ant-btn:not(.ant-btn-primary):not(:disabled):not(.ant-btn-disabled):active {
+.ant-btn:not(.ant-btn-primary):not(:disabled):active {
   transform: translateY(1px);
 }
 
@@ -306,14 +340,14 @@ body {
   box-shadow: 0 6px 18px var(--mark-glow);
 }
 
-.ant-btn.ant-btn-primary:not(:disabled):not(.ant-btn-disabled):hover {
+.ant-btn.ant-btn-primary:not(:disabled):hover {
   color: #fff;
   background: var(--grad);
   border-color: transparent;
   filter: brightness(1.08);
 }
 
-.ant-btn.ant-btn-primary:not(:disabled):not(.ant-btn-disabled):active {
+.ant-btn.ant-btn-primary:not(:disabled):active {
   color: #fff;
   background: var(--grad);
   border-color: transparent;
@@ -338,10 +372,8 @@ body {
   padding-left: 18px;
 }
 
-/* 提示里的命令和路径 */
-.app code,
-.ant-drawer code,
-.ant-modal code {
+/* 状态页提示里的命令和路径（<code> 只在这几种页面上有） */
+.app code {
   padding: 0.15em 0.4em;
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   font-size: 0.92em;
@@ -469,7 +501,8 @@ body {
   background: var(--mask);
 }
 
-.ant-drawer .ant-drawer-content {
+/* 面板在 antd 6 里叫 .ant-drawer-section（antd 6.7.2 实跑核实；App.skin.test.tsx 盯着样式表里的类名页面上都有） */
+.ant-drawer .ant-drawer-section {
   color: var(--ink);
   background: var(--drawer-bg);
   border-left: 1px solid var(--line-strong);

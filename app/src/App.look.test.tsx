@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLayoutEffect, type ReactNode } from 'react';
 import { theme } from 'antd';
@@ -362,5 +362,87 @@ describe('打开的那一下按哪一页铺底色', () => {
     goTo({ name: 'board', projectName: 'proj-A' }, true);
     expect(sessionStorage.getItem(DIRECT_TAB_KEY)).toBe('1');
     expect(localStorage.getItem(DIRECT_KEY)).toBeNull();
+  });
+});
+
+/** 页眉上的深浅开关：第 name 那一档外面那一块（输入框自己不接鼠标事件，点的是它）。 */
+function option(name: string): HTMLElement {
+  const radio = within(screen.getByRole('radiogroup', { name: '深浅开关' })).getByRole('radio', { name });
+  const label = radio.closest('label');
+  if (!label) throw new Error(`「${name}」那一档外面没有 label`);
+  return label;
+}
+
+/** 开关现在选中的那一档。 */
+function selected(): string | undefined {
+  const checked = within(screen.getByRole('radiogroup', { name: '深浅开关' }))
+    .getAllByRole('radio')
+    .find((radio) => (radio as HTMLInputElement).checked);
+  return checked?.closest('label')?.textContent;
+}
+
+// 开关在哪一页才有、三个选项叫什么，在 App.test.tsx「入口页是整页深色」那条里。
+describe('页眉上的深浅开关', () => {
+  it('停在「跟随系统」：系统是深色页面就是深色；开着的时候系统切成浅色，不用刷新就变', async () => {
+    setSystemDark(true);
+    mount();
+    await screen.findAllByRole('button', { name: '开始享受' });
+    goTo({ name: 'board', projectName: 'proj-A' }, true);
+    expectShown('dark', 'project');
+    expect(selected()).toBe('跟随系统');
+
+    act(() => setSystemDark(false));
+    expectShown('light', 'project');
+    act(() => setSystemDark(true));
+    expectShown('dark', 'project');
+    expect(selected()).toBe('跟随系统');
+  });
+
+  it('点「深色」马上变深色；关掉再打开还是深色，系统是浅色也不管', async () => {
+    const user = userEvent.setup();
+    const first = mount();
+    await screen.findAllByRole('button', { name: '开始享受' });
+    goTo({ name: 'board', projectName: 'proj-A' }, true);
+    expectShown('light', 'project');
+
+    await user.click(option('深色'));
+    expectShown('dark', 'project');
+    expect(selected()).toBe('深色');
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('dark');
+
+    // 关掉再打开：状态机重新读一遍存储。系统还是浅色。
+    first.unmount();
+    lookController.reload();
+    mount();
+    await screen.findAllByRole('button', { name: '开始享受' });
+    goTo({ name: 'board', projectName: 'proj-A' }, true);
+    expectShown('dark', 'project');
+    expect(selected()).toBe('深色');
+  });
+
+  it('再点「跟随系统」变回系统的深浅', async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findAllByRole('button', { name: '开始享受' });
+    goTo({ name: 'board', projectName: 'proj-A' }, true);
+    await user.click(option('深色'));
+    expectShown('dark', 'project');
+    await user.click(option('跟随系统'));
+    // 测试里系统是浅色
+    expectShown('light', 'project');
+    expect(selected()).toBe('跟随系统');
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('system');
+  });
+
+  it.each<Look>(['dark', 'light'])('选了「%s」以后回到入口页：开关没了，入口页还是深色', async (look) => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findAllByRole('button', { name: '开始享受' });
+    goTo({ name: 'board', projectName: 'proj-A' }, true);
+    await user.click(option(look === 'dark' ? '深色' : '浅色'));
+    act(() => useStore.setState({ ...initialState, view: { name: 'no-project' } }));
+    await screen.findAllByRole('button', { name: '开始享受' });
+    expect(screen.queryByRole('radiogroup', { name: '深浅开关' })).toBeNull();
+    expectShown(look, 'entry');
   });
 });
