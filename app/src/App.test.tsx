@@ -214,19 +214,19 @@ describe('页面刚打开', () => {
     warn.mockRestore();
   });
 
-  it('入口页是整页深色：页面底色和滚动条跟着变深，进了项目恢复原样', async () => {
+  it('入口页是整页深色：配色和滚动条是深的；进了项目跟着深浅走，滚动条也跟着', async () => {
     mount();
     await screen.findAllByRole('button', { name: '开始享受' });
     expect(document.documentElement.style.colorScheme).toBe('dark');
     // 滚动条的颜色另写了一遍：光靠 color-scheme，滚动条不一定跟着变深
     expect(document.documentElement.style.scrollbarColor).toBe('rgb(61, 70, 102) rgb(11, 16, 36)');
-    expect(document.body.style.background).toBe('rgb(7, 11, 24)');
     act(() => {
       useStore.setState({ view: { name: 'board', projectName: 'proj-A' }, root: fakeDir('proj-A', { '.omt': {}, openspec: {} }) });
     });
-    expect(document.documentElement.style.colorScheme).toBe('');
-    expect(document.documentElement.style.scrollbarColor).toBe('');
-    expect(document.body.style.background).toBe('');
+    // 没选过：跟随系统，测试里系统是浅色
+    expect(document.documentElement.getAttribute('data-look')).toBe('light');
+    expect(document.documentElement.style.colorScheme).toBe('light');
+    expect(document.documentElement.style.scrollbarColor).toBe('rgba(20, 24, 50, 0.28) rgb(243, 244, 249)');
   });
 });
 

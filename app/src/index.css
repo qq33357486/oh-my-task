@@ -1,15 +1,35 @@
 :root {
-  color-scheme: light;
+  color-scheme: dark;
+  --bg: #0a0c14;
+}
+
+:root[data-look='light'] {
+  --bg: #f3f4f9;
+}
+
+/* 底色铺在最外面一层，应用加载完以前就看得见：默认是入口页的深色，停在入口页时不会先白一下。
+   启动脚本猜到这一回会直接进项目时，在 <html> 上写 data-enter，换成那一档的底色，选了浅色的人也不会先黑一下。 */
+html {
+  background: #070b18;
+}
+
+html[data-enter='project'] {
+  background: var(--bg);
 }
 
 body {
   margin: 0;
-  background: #f5f6f8;
   color: #1f2329;
 }
 
 .app {
   min-height: 100vh;
+  background: #f5f6f8;
+}
+
+/* 还在启动：什么都不画，也不自己铺底色，露出 <html> 上那一层（启动脚本按猜的那一页铺的）。 */
+.app.app--booting {
+  background: transparent;
 }
 
 .app-header {

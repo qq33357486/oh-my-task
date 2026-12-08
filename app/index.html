@@ -2,6 +2,32 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <script id="boot-look">
+      // 页面画以前先定两件事，和 app/src/theme/look.ts 是同一套逻辑（boot.test.ts 把两处钉在一起）：
+      // 上一次的深浅，写进 data-look；这一回会不会不用点就进了项目，会的话在 html 上写 data-enter，底色按那一档铺。
+      // 读不了存储就按「跟随系统」和入口页算。
+      (function (root) {
+        var mode = null;
+        var enter = false;
+        var dark = false;
+        try {
+          mode = localStorage.getItem('omt.lightDark');
+          enter = localStorage.getItem('omt.directEnter') === '1';
+        } catch (e) {}
+        try {
+          enter = enter || sessionStorage.getItem('omt.directEnter.tab') === '1';
+        } catch (e) {}
+        if (mode === 'dark') {
+          dark = true;
+        } else if (mode !== 'light') {
+          try {
+            dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          } catch (e) {}
+        }
+        root.setAttribute('data-look', dark ? 'dark' : 'light');
+        if (enter) root.setAttribute('data-enter', 'project');
+      })(document.documentElement);
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DJ Task · 多杰任务系统</title>
     <meta name="description" content="一套靠文档运转的任务系统：文档全由 AI 写、读、查，你只管决定。" />

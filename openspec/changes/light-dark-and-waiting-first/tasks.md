@@ -2,26 +2,28 @@
 
 任务夹在 `openspec/changes/light-dark-and-waiting-first/`，代码在 `app/`，命令都在 `app/` 下跑。本地提交自动做；推送和换容器先问人。
 
-开工的前提：第一次独立审查指出的已改完。人 2026-12-09 的原话『你问的没意义，直接开始』，所以没有等第二次审查通过就开工；第二次审查由新开的 AI 同时另开（只读），有问题边做边改。定下来的内容见 proposal.md「定下的几条」，做法和实跑核实的事实见 design.md。
+开工的前提：第一次独立审查指出的已改完。人 2026-12-09 的原话『你问的没意义，直接开始』，所以没有等第二次审查通过就开工；第二次审查由新开的 AI 同时另开（只读）。它当天回来了，结论是 AI 错误，指出来的记在 proposal「独立审查的记录」，做第 1 组的时候已经边做边改（「打开不闪」补了另一个方向、按钮悬停和按下的颜色、几处小处）。定下来的内容见 proposal.md「定下的几条」，做法和实跑核实的事实见 design.md。
 
 按 `.omt/工作流/工具开发.md` 走：一组待办一组地做，每组做完本地提交一次；纯函数配表驱动的测试；页面测试注入内存里的假目录，展示路径上的假目录一写就报错。带「关键」的用例标在对应的待办上，最后必须通过，回做次数 3。规格里带标签的场景共 10 条：九条用例各一条，另有上一个任务夹留下的 1 条（页眉「使用说明」是整页，文字一致），它现有的测试照过就行。
 
-在测试里断言「这一页是深色」的办法（测试环境排不了版）：量四样——`<html>` 上的 `data-look`、根元素上内联的 `colorScheme` 和 `scrollbarColor`、antd 的令牌（包一个探针组件读 `theme.useToken()`）、样式原文里对应的规则。四样对上了才算。
+在测试里断言「这一页是深色」的办法（测试环境排不了版）：量四样——`<html>` 上的 `data-look`（和管底色的 `data-enter`）、根元素上内联的 `colorScheme` 和 `scrollbarColor`、antd 的令牌（包一个探针组件读 `theme.useToken()`）、样式原文里对应的规则。四样对上了才算。
 
 ## 1. 深浅的地基
 
-- [ ] 1.1 写 `app/src/theme/look.ts`（`parseMode`、`resolveLook`、`readMode`、`writeMode`，键 `omt.lightDark`）和表驱动的 `app/src/theme/look.test.ts`。验证：规格「选回跟随系统」「浏览器不让存」「换一个业务项目」各对到表里的行；存储是 null、取的时候抛错、写的时候抛错、存了不认识的值，各一行；把 `resolveLook` 里的深浅写反，测试会红。
-- [ ] 1.2 把 `app/src/test/setup.ts` 里那个固定的 `matchMedia` 替身换成能变的（默认系统不是深色，测试里能切，切了会通知监听的，每个测试后还原）。验证：`app/src/landing/StageLoop.test.tsx` 不改一字照过；新写的测试里切成深色以后，注册的监听被调用。
-- [ ] 1.3 `app/index.html` 的 `<head>` 里加内联脚本，带一个 `id`，放在加载应用的模块脚本之前；写 `app/src/theme/boot.test.ts`。验证：抠不到脚本时报错，不算通过；脚本跑完 `<html>` 上有 `data-look`、根元素上有 `colorScheme`；存储三档 × 系统深浅两种，共六种，和 `resolveLook` 逐行一致；脚本里取存储抛错时停在「跟随系统」；构建一次（`npm run build`），构建出来的 `index.html` 里这段脚本还在、还在模块脚本之前。
-- [ ] 1.4 写 `app/src/theme/seeds.ts`（深浅两套 antd 种子，design 第 4 条的表）和 `app/src/theme/useLook.ts`；`app/src/main.tsx` 的 ConfigProvider 按深浅换算法和种子。验证：`look.test.ts` 里用 `theme.getDesignToken` 实算，把 design「事实 2」那张表的值钉住（两种深浅下 `colorPrimary`、`colorInfo`、`colorBgLayout`、`colorBgContainer`、`colorBgElevated`、`colorText`、`colorBorder`）；两档的 `theme` 都是对象。
-- [ ] 1.5 `app/src/App.tsx` 里入口页那段做法并进来（design 第 7 条）：进了项目时 `<html>` 记下深浅、`color-scheme`、滚动条跟着走；入口页照旧深色。验证：`app/src/App.test.tsx` 里「入口页是整页深色」那条重写——选了「浅色」以后入口页还是深色、滚动条还是入口页那两个颜色（[关键] 入口页不动）；加「每一页都是同一种深浅」：选了深色，依次看「还没有任务系统」「旧版」「还差一步」「带项目名的出错页」「正在读取」、点开卡片、点开使用说明、忙碌提示，四样都对，根元素上内联的滚动条是深色的那两个颜色；换成浅色再走一遍，滚动条是浅色的那两个颜色（规格「每一页都是同一种深浅」「深色下的滚动条」「浅色下的滚动条」）。
-- [ ] 1.6 加「第一次画出来就是那一档」的测试。验证：包一层组件，在应用画以前记下 `<html>` 上的属性、根元素的内联样式、第一帧 antd 的令牌；存的是「深色」、系统是浅色时，记下来的第一帧就是深色（[关键] 打开不闪的自动测试那一半）。
-- [ ] 1.7 样式的底：`app/src/index.css` 的默认值（没有 `data-look` 时）是深色，`html`、`body` 的底色是入口页的 `#070b18`。验证：测试读样式原文，默认那一块里有深色的底和 `#070b18`；入口页第一次打开不闪的断言并进 1.5。
+- [x] 1.1 写 `app/src/theme/look.ts`（`parseMode`、`resolveLook`、`readMode`、`writeMode`，键 `omt.lightDark`）和表驱动的 `app/src/theme/look.test.ts`。验证：规格「选回跟随系统」「浏览器不让存」「换一个业务项目」各对到表里的行；存储是 null、取的时候抛错、写的时候抛错、存了不认识的值，各一行；把 `resolveLook` 里的深浅写反，测试会红。
+- [x] 1.2 把 `app/src/test/setup.ts` 里那个固定的 `matchMedia` 替身换成能变的（`app/src/test/matchMedia.ts`，默认系统不是深色，测试里能切，切了会通知监听的，每个测试后还原）。验证：`app/src/landing/StageLoop.test.tsx` 不改一字照过；`matchMedia.test.ts` 里切成深色以后，注册的监听被调用。
+- [x] 1.3 `app/index.html` 的 `<head>` 里放内联脚本，带一个 `id`，在加载应用的模块脚本之前；写 `app/src/theme/boot.test.ts`、`app/src/test/boot.ts`（design 第 2 条）。这一条走过弯路：先照第一次审查后的设计做了一段只写深浅的脚本，做变异检查时撤掉它测试照样全绿（React 第一次画以前就把深浅写好了，那段脚本实际不起作用），就撤了；第二次独立审查指出「打开不闪」只做了一个方向，又按 design 第 2 条加回来，改成「先猜会落在哪一页，照猜的铺底色」。验证：抠不到脚本时报错，不算通过；脚本跑完 `<html>` 上有 `data-look`、猜到会进项目时有 `data-enter`；存的五种 × 系统深浅两种 × 两笔记录各两种，共 40 种，和 `resolveLook`、`guessLanding` 逐行一致；存储每一处都读不了、问系统也问不到，各一行；构建一次（`npm run build`），构建出来的 `index.html` 里这段脚本还在、还在模块脚本之前；把脚本里写 `data-enter` 的那一句去掉，测试会红。
+- [x] 1.4 写 `app/src/theme/seeds.ts`（深浅两套 antd 种子，design 第 4 条的表；`components.Button` 里悬停、按下的颜色）和 `app/src/theme/useLook.ts`；`app/src/main.tsx` 的 ConfigProvider 按深浅换算法和种子（`app/src/theme/Themed.tsx`）。验证：`app/src/theme/seeds.test.tsx` 里用 `theme.getDesignToken` 实算，把 design「事实 2」那张表的值钉住（两种深浅下 `colorPrimary`、`colorInfo`、`colorBgLayout`、`colorBgContainer`、`colorBgElevated`、`colorText`、`colorBorder`）；用 `extractStyle` 把 antd 给按钮登记的悬停、按下颜色钉住，去掉其中一个测试会红；两档的 `theme` 都是对象。
+- [x] 1.5 `app/src/App.tsx` 里入口页那段做法并进来（design 第 7 条）：进了项目时 `<html>` 记下深浅、`color-scheme`、滚动条跟着走；入口页照旧深色。验证：`app/src/App.test.tsx` 里「入口页是整页深色」那条重写——选了「浅色」以后入口页还是深色、滚动条还是入口页那两个颜色（[关键] 入口页不动）；`app/src/App.look.test.tsx` 里「每一页都是同一种深浅」：选了深色，依次看「还没有任务系统」「旧版」「还差一步」「带项目名的出错页」「正在读取」、点开卡片、点开使用说明、忙碌提示，四样都对，根元素上内联的滚动条是深色的那两个颜色；换成浅色再走一遍，滚动条是浅色的那两个颜色（规格「每一页都是同一种深浅」「深色下的滚动条」「浅色下的滚动条」）。
+- [x] 1.6 加「第一次画出来就是那一档」的测试（`App.look.test.tsx`）。验证：包一层组件，在应用画以前记下 `<html>` 上的属性、那一层的类名、根元素的内联样式、第一帧 antd 的令牌；存的四档 × 系统深浅，四个方向都有，一打开直接进上次的目录，记下来的第一帧就是那一档；停在入口页的每一帧都是深色；打开的那一下按哪一页铺底色：记了哪一笔就按哪一页铺、猜错了停在入口页怎么收场、启动完记一笔的几种情况（[关键] 打开不闪的自动测试那一半）。
+- [x] 1.7 样式的底：`app/src/index.css` 的默认值（没有 `data-look` 时）是深色，最外面一层的底色是入口页的 `#070b18`，`html[data-enter='project']` 时是 `--bg`，「还在启动」那一层是透明的。验证：`app/src/theme/skin.test.ts` 读样式原文；入口页第一次打开不闪的断言并进 1.5、1.6。
+
+第 1 组做完时量过的（2026-12-09）：全量 45 个文件 827 条，按顺序、乱序各跑一遍全绿；`npm run typecheck`、`npm run build` 通过。变异检查撤了七处，每撤一处对应的测试都红，恢复以后全绿：把 `resolveLook` 里跟随系统的深浅写反；把 `useApplyLook` 的 `useLayoutEffect` 换成 `useEffect`；启动脚本不写 `data-enter`；启动脚本不认标签页那一笔；「还在启动」那一层自己铺底色；启动完不记那一笔；猜的那一页永远是入口页；另有一处是去掉按钮悬停颜色里的一个令牌（`seeds.test.tsx` 会红）。在隔离的无头 Edge 158 里量过两样：构建出来的页面在应用跑起来以前最外面一层的底色（design 第 2 条），开发服务器上的页面不开弹窗进项目（design 事实 9）。
 
 ## 2. 柔光两套颜色，各页换皮
 
-- [ ] 2.1 把 design 第 4 条的变量表写进 `app/src/index.css`（深色在 `:root`，浅色在 `:root[data-look='light']`），写死的浅色全部换掉。验证：写 `app/src/theme/contrast.test.ts`，表驱动，一行是一处文字——哪一种深浅、前景、压在哪一块底色上（页面底色本身，或三团光各自的中心）、中间叠了哪几层、不小于 4.5；antd 的颜色用探针读实际令牌；design 第 4 条「实算的最低几处」的数钉进表里（最低的是浅色「等你验收」那一句提醒，4.62）；把主按钮渐变浅的那一端改回小样的 `#85a5ff`，或把浅色第三档文字改回 `#6f7590`，测试都会红。
-- [ ] 2.2 页眉换皮（design 第 6 条）：毛玻璃的条、方块、胶囊按钮、「有更新」是主按钮，窗口窄的时候自己换行。验证：`app/src/App.fix.test.tsx`、`App.install.test.tsx`、`App.switch.test.tsx`、`App.test.tsx`、`App.guide.test.tsx` 照过；有靠按钮文字找的，只改选择器；样式原文里 `.app-header` 那一条有 `flex-wrap: wrap`、没有写死的高度（真机上换不换行由新开的 AI 在 Edge 里量，规格「窄屏的页眉」）。
+- [ ] 2.1 把 design 第 4 条的变量表写进 `app/src/index.css`（深色在 `:root`，浅色在 `:root[data-look='light']`），写死的浅色全部换掉。验证：写 `app/src/theme/contrast.test.ts`，表驱动，一行是一处文字——哪一种深浅、前景、压在哪一块底色上（页面底色本身，或三团光各自的中心）、中间叠了哪几层、不小于 4.5；悬停、按下的几处各一行（design 第 4 条的表：普通按钮、主按钮、「重试」，和悬停时变成 `--ink` 的三处）；antd 的颜色用探针读实际令牌；design 第 4 条「实算的最低几处」的数钉进表里（最低的是浅色「等你验收」那一句提醒，4.62）；把主按钮渐变浅的那一端改回小样的 `#85a5ff`，或把浅色第三档文字改回 `#6f7590`，或把深色普通按钮悬停的字改回 antd 自己的 `#5273e0`，测试都会红。
+- [ ] 2.2 页眉换皮（design 第 6 条）：毛玻璃的条、方块、胶囊按钮、「有更新」是主按钮，窗口窄的时候自己换行。主按钮悬停、按下的样式照 design 第 4 条（渐变不变，悬停时提亮 8%），选择器不挂在 `.app` 下面。验证：`app/src/App.fix.test.tsx`、`App.install.test.tsx`、`App.switch.test.tsx`、`App.test.tsx`、`App.guide.test.tsx` 照过；有靠按钮文字找的，只改选择器；样式原文里 `.app-header` 那一条有 `flex-wrap: wrap`、没有写死的高度（真机上换不换行由新开的 AI 在 Edge 里量，规格「窄屏的页眉」）。
 - [ ] 2.3 其它状态页、忙碌提示、卡片详情换皮；卡片详情的宽度改成 560。验证：`app/src/components/TaskDetail.test.tsx`、`app/src/components/EntryPage.test.tsx`、`app/src/landing/LandingPage.test.tsx`、`app/src/landing/copy.test.ts` 不改一字照过；出错页的提示、按钮逐字和改版以前相同（规格「看板以外的页面只换皮」两条）。
 - [ ] 2.4 加「还是只读」的测试。验证：假目录一写就报错；点深浅开关的三档、点开卡片、打开使用说明再关掉、展开再收起已归档，假目录一次写调用都没有；页面上找不到提交验收结果的控件（[关键] 还是只读）。
 
@@ -34,32 +36,32 @@
 
 ## 4. 看板：等你优先
 
-- [ ] 4.1 按 design 第 5 条重排 `app/src/components/Board.tsx`：标题（小字、项目名、四个数）、「等你验收」一整条、「需求」「执行」并排、「已归档」一行；每组最外面带 `data-group`；空的那一组是一句「空」。验证：重写 `app/src/components/Board.test.tsx`——归入哪一组的四条规矩（规划没写完、一条没勾、做了一部分、全部勾完、已归档）；从上到下的顺序、亮的一条带着那句提醒、两组并排、已归档在最后（[关键] 等你优先）；没有任务夹等你验收时只有一行「现在没有等你验收。」、不比两组亮（规格「没有任务夹等你验收」）；两组的小字一字不差；快照重拍；`app/src/App.fix.test.tsx` 第 109 行的 `[data-column="…"]` 换成 `[data-group="…"]`，断言一个字不改。
+- [ ] 4.1 按 design 第 5 条重排 `app/src/components/Board.tsx`：标题（小字、项目名、四个数）、「等你验收」一整条、「需求」「执行」并排、「已归档」一行；每组最外面带 `data-group`；空的那一组是一句「空」。验证：重写 `app/src/components/Board.test.tsx`——归入哪一组的五种情况（规划没写完、一条没勾、做了一部分、全部勾完、已归档）；从上到下的顺序、亮的一条带着那句提醒、两组并排、已归档在最后（[关键] 等你优先）；没有任务夹等你验收时只有一行「现在没有等你验收。」、不比两组突出（规格「没有任务夹等你验收」）；两组的小字一字不差；快照重拍；`app/src/App.fix.test.tsx` 第 109 行的 `[data-column="…"]` 换成 `[data-group="…"]`，断言一个字不改。
 - [ ] 4.2 卡面：进度数字下面加细线；没有待办清单的卡不显示进度，也不显示「—」。验证：`Board.test.tsx` 里「[关键] 卡面三样」的两段（有进度的一张、没有待办清单的一张），原有的「一张执行中的卡」那条留着；把「没有待办清单就不显示」那个分支撤掉，测试会红。
 - [ ] 4.3 已归档收在最下面一行，默认收起，展开是最近 50 个卡片、超出提示。验证：`app/src/components/Board.archived.test.tsx` 的选择器换成 `[data-group="已归档"]`；展开后是卡片，点得开详情。
 - [ ] 4.4 看板上页眉不放项目名，放到标题里；其它有页眉的页面照旧。验证：看板上页眉找不到项目名、标题里有；出错页的页眉上有项目名（规格「页眉上不再有项目名」「出错页」）。
 - [ ] 4.5 看板的文字进 `app/src/components/copy.ts`。验证：`copy.test.ts` 里另存一份期望的，和页面画出来的逐字比（「看板」、四个数那一行、「等你验收 · N 件」、提醒、「现在没有等你验收。」、两组的小字、「空」）；把页面上任一句改一个字，测试会红。
-- [ ] 4.6 把「不显示四列」这个旧叫法改掉：`app/src/components/pages.tsx` 第 78 行的注释改成「不显示看板」（页面上显示的文字本来就没有「四列」两个字）；主规格 project-switching 里「不显示四列看板」那半句，由本任务夹 `specs/project-switching/spec.md` 的增量改成「不显示看板」。验证：`app/src` 里搜「四列」一条都没有；`openspec validate light-dark-and-waiting-first --strict` 通过；现有的「只初始化了一半」「打开空目录」两条测试照过。
+- [ ] 4.6 把「不显示四列」这个旧叫法改掉：`app/src/components/pages.tsx` 第 78 行的注释改成「不显示看板」（页面上显示的文字本来就没有「四列」两个字）；主规格 project-switching 里「不显示四列看板」那半句，由本任务夹 `specs/project-switching/spec.md` 的增量改成「不显示看板」。验证：`openspec validate light-dark-and-waiting-first --strict` 通过；现有的「只初始化了一半」「打开空目录」两条测试照过。搜「四列」写窄一点（2026-12-09 数过，第二次独立审查指出原来的写法办不到）：`README.md` 和 `app/src` 里，页面显示的文字、源码里的注释和测试名都不再有一处，只剩五份测试里当样例文档用的 13 处不算——`TaskDetail.test.tsx`（4 处）、`App.switch.test.tsx`（3 处）、`lib/provenance.test.ts`（4 处）、`store.board.test.ts`（1 处）、`store.detail.test.ts`（1 处），都是假规格里「四列看板」那一句。它们是测试数据，不是这个产品的叫法，不改。现在 `app/src` 里一共 21 处，另外 8 处（`Board.tsx` 和 `Board.test.tsx` 各一处注释和名字、快照文件名、`landing.css` 一处注释、`copy.ts` 里 `guide.board.hot` 上面的一句注释、`copy.test.ts` 一处注释、`UsageGuide.test.tsx` 一条测试名）由第 4、5 组改掉。
 - [ ] 4.7 改 `README.md`：「展示」那一条里的「四列看板」改掉，加一句深浅开关。验证：读 README，找不到「四列看板」；深浅开关那句和页面上的一致。
 
 ## 5. 使用说明
 
-- [ ] 5.1 `app/src/landing/landing.css` 的 `.gd` 那一段：写死的颜色换成变量，滚动条用 `--scroll-thumb`、`--scroll-track`，第 737 到 739 行的三个放大变量改成 `1px`。验证：`app/src/landing/UsageGuide.test.tsx` 里滚动条那条改成比变量；`app/src/landing/LandingPage.test.tsx`、`StageLoop.test.tsx`、`copy.test.ts` 不改一字照过；`git diff` 里 `.ld` 的规则一行没变。
+- [ ] 5.1 `app/src/landing/landing.css` 的 `.gd` 那一段：写死的颜色换成变量，滚动条用 `--scroll-thumb`、`--scroll-track`，第 737 到 739 行的三个放大变量改成 `1px`；直接用 `--b` 的两处照 design 第 8 条（第 839 行改成 `--gd-fit`，第 820 行写成 `840px`）。验证：`app/src/landing/UsageGuide.test.tsx` 里滚动条那条改成比变量；样式原文里第 839 行那一处用的是 `var(--gd-fit`，不是 `var(--b)`；`app/src/landing/LandingPage.test.tsx`、`StageLoop.test.tsx`、`copy.test.ts` 不改一字照过；`git diff` 里 `.ld` 的规则一行没变。
 - [ ] 5.2 看板的小样换成新排法（design 第 8 条），还是装饰，还是从 `guide.board.columns` 和 `guide.board.hot` 画。验证：`UsageGuide.test.tsx` 里「四列小样」那条重写：从上到下是亮的一条「等你验收」、「需求」「执行」两个框并排、一行「已归档」，小样上 `aria-hidden` 还在（[关键] 小样换成新排法）；加「使用说明跟着深浅走」：选了浅色是浅色、开着的时候换成深色不用刷新就变，四样的断言各走一遍，文字逐字不变（[关键] 使用说明跟着深浅走）；`App.guide.test.tsx`、`copy.test.ts` 不改一字照过。
 
 ## 6. 大屏放大
 
-- [ ] 6.1 写 `app/src/theme/scale.ts` 和表驱动的 `app/src/theme/scale.test.ts`。验证：规格里那几档——3840×2160 是 2、1920×1080 是 1.5、1024×768 和 1280×720 是 1、2560×720 是 1；再加 2560×1440 是 2、1366×768 约等于 1.07、800×600 是 1、1280×800 是 1；把上限或下限去掉，测试会红。
-- [ ] 6.2 接到页面上：进了项目时 `document.body.style.zoom` 是算出来的倍数，窗口大小变了重算，回到入口页清掉；内容外面套一层最宽 1280、居中；背景的光铺满；`index.css` 第 12 行的 `min-height: 100vh` 改掉；小样里项目名的 `vw` 换成 34；进了项目的样式里不留 `vw`、`vh`。验证：`App.test.tsx` 里换 `innerWidth`、`innerHeight` 以后 `body.style.zoom` 的值和表一致，入口页没有 `zoom`；`app/src/index.css`、`app/src/components/`、`app/src/theme/` 里搜 `vw`、`vh` 一条都没有。
+- [ ] 6.1 写 `app/src/theme/scale.ts`（`scaleFor`、`fitFor`）和表驱动的 `app/src/theme/scale.test.ts`。验证：规格里那几档——3840×2160 是 2、1920×1080 是 1.5、1024×768 和 1280×720 是 1、2560×720 是 1；再加 2560×1440 是 2、1366×768 约等于 1.07、800×600 是 1、1280×800 是 1；`fitFor`：1024×768 是 0.8、1280×720 是 1、2560×1440 是 1、375×800 约等于 0.29；把上限或下限去掉，测试会红。
+- [ ] 6.2 接到页面上：进了项目时 `document.body.style.zoom` 是算出来的倍数，窗口大小变了重算，回到入口页清掉；`fitFor` 的结果写在 `<html>` 的 `--gd-fit` 上；内容外面套一层最宽 1280、居中；背景的光铺满；`index.css` 第 12 行的 `min-height: 100vh` 改掉；小样里项目名的 `vw` 换成 34；进了项目的样式里不留 `vw`、`vh`。验证：`App.test.tsx` 里换 `innerWidth`、`innerHeight` 以后 `body.style.zoom` 和 `--gd-fit` 的值和表一致，入口页没有 `zoom`；`app/src/index.css`、`app/src/components/`、`app/src/theme/` 里搜 `vw`、`vh` 一条都没有。
 
 ## 7. 收尾检查
 
 - [ ] 7.1 全量跑。验证：`npm test` 按顺序跑三遍、`npx vitest run --sequence.shuffle` 跑三遍，全绿；`npm run typecheck`、`npm run build` 通过。
-- [ ] 7.2 变异检查。验证：逐条临时撤掉再跑——1.1 的深浅、2.1 的第三档文字、3.4 的过渡规则、4.2 的「不显示」分支、6.1 的上限、6.2 的窗口变化重算——每撤一处对应的测试会红，恢复以后 7.1 全绿。结果记在本文件末尾「独立验收的记录」的前面。
+- [ ] 7.2 变异检查。验证：逐条临时撤掉再跑——1.3 的启动脚本写 `data-enter`、1.6 的第一帧、2.1 的第三档文字、2.1 的悬停颜色、3.4 的过渡规则、4.2 的「不显示」分支、6.1 的上限、6.2 的窗口变化重算——每撤一处对应的测试会红，恢复以后 7.1 全绿。结果记在本文件末尾「独立验收的记录」的前面。
 
 ## 8. 固定新东西
 
-- [ ] 8.1 固定新东西并填核对单（proposal.md 末尾）。验证：核对单七行每行都有「有／无」和路径；术语表里「深浅开关」「等你优先」两条已经在；长期决策 `.omt/术语/ADR/0009-进了项目的页面用body的zoom整页放大.md` 已经在（独立审查指出「长期决策要在拷问当时写」以后补的），核一遍它写的数和做出来的一样；这次的知识进 `.omt/知识库/`（放大以后 antd 的弹层对不对齐、两份一样的逻辑怎么钉在一起、antd 6 提示框里状态色不当文字用），OpenSpec 的三条实跑事实（design「Context」最后一段）并进 `.omt/知识库/OpenSpec-2.1.1-实跑记录.md`；踩过的坑进 `.omt/工作流/工具开发.md`「常见错误」，这一份要人确认，人类验收时请人点头。
+- [ ] 8.1 固定新东西并填核对单（proposal.md 末尾）。验证：核对单七行每行都有「有／无」和路径；术语表里「深浅开关」「等你优先」两条已经在；长期决策 `.omt/术语/ADR/0009-进了项目的页面用body的zoom整页放大.md` 已经在（独立审查指出「长期决策要在拷问当时写」以后补的），核一遍它写的数和做出来的一样；这次的知识进 `.omt/知识库/`（放大以后 antd 的弹层对不对齐、两份一样的逻辑怎么钉在一起、antd 6 提示框里状态色不当文字用、antd 6 按钮在悬停按下时换颜色和怎么只给按钮改）；`.omt/知识库/用内置浏览器核对页面.md` 里「站点数据只有两样」那一条要改：现在是四样——IndexedDB 的 `oh-my-task-fs`、localStorage 的 `omt.recentProjects`、`omt.lightDark`、`omt.directEnter`，和 sessionStorage 的 `omt.directEnter.tab`（第二次独立审查指出会过期）；同一份知识库补一节「不开选目录的弹窗怎么进项目」（design 事实 9）；OpenSpec 的三条实跑事实（design「Context」）并进 `.omt/知识库/OpenSpec-2.1.1-实跑记录.md`；踩过的坑进 `.omt/工作流/工具开发.md`「常见错误」（至少一条：启动时靠不住的那段逻辑，撤了测试照样全绿，就说明它没起作用，要么去掉要么查清楚），这一份要人确认，人类验收时请人点头。
 
 ## 独立验收的记录
 
@@ -68,10 +70,10 @@
 ## Workflow follow-up
 
 - 独立验收（新开的 AI，子代理）：对照任务夹、项目规则、`openspec/specs/`、`.omt/术语/` 核。重验不每次全量。
-  - 版式在真实浏览器里量，用人的默认浏览器 Edge（人的原话『用 Edge，我去连上』），不用内置浏览器。Edge 没连上就停下告诉人，不自己换。新开的 AI 怎么用上人的 Edge，见 proposal「定下的几条」第 11 条：它操作不了就由做的 AI 照它写的步骤替它量、原样交回，它只管判。逐档量，档位和要量的东西见 design 第 12 条；深色、浅色各一遍；[关键] 大屏放大、窗口拉窄的两条在这里出结果。版式除了不重叠、不出滚动条，还要在最大的几档截图看构图。
+  - 版式在真实浏览器里量，用人的默认浏览器 Edge（人的原话『用 Edge，我去连上』），不用内置浏览器。Edge 没连上就停下告诉人，不自己换。新开的 AI 怎么用上人的 Edge，见 proposal「定下的几条」第 11 条：它操作不了就由做的 AI 照它写的步骤替它量、原样交回，它只管判。怎么起页面、不开弹窗怎么进项目、怎么设深浅和视口，见 design 第 12 条。逐档量，档位和要量的东西也在那里；深色、浅色各一遍；[关键] 大屏放大、窗口拉窄的两条在这里出结果。版式除了不重叠、不出滚动条，还要在最大的几档截图看构图。
   - 自动测试全量照跑。
 - 人类验收（要人）：
-  - 人亲手过留给自己的四条：好不好看（毛玻璃、光晕、卡片、按钮）、打开的那一下不闪、在系统设置里切深浅的观感、人自己的 4K 屏上放大后的观感。
+  - 人亲手过留给自己的四条：好不好看（毛玻璃、光晕、卡片、按钮）、打开的那一下不闪、在系统设置里切深浅的观感、人自己的 4K 屏上放大后的观感。「打开的那一下」深色、浅色各开一次，每次停在入口页、直接进项目两种都看（design 第 2 条：落在哪一页是猜的，有三处会闪一下）。
   - 看带「关键」的九条的结果。
   - 确认「要人确认的只有两样」：这次会动到的 `工具开发.md`「常见错误」；项目规则如果没动就说没动。
   - 看一眼长期决策 ADR 0009（整页放大用 `body` 的 `zoom`）写的是不是做出来的样子。
