@@ -28,6 +28,7 @@ afterEach(() => {
     root.style.colorScheme = '';
     root.style.scrollbarColor = '';
     document.body.style.zoom = '';
+    root.style.removeProperty('--gd-fit');
     document.body.style.background = '';
     // 「打开会不会直接进项目」那两笔记录也一样，别带给下一个测试。测试要是把存储弄坏了，这里不跟着报错。
     try {

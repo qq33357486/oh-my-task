@@ -76,28 +76,31 @@ export default function Header() {
 
   return (
     <header className="app-header">
-      <Brand />
-      {/* 看板上项目名放在看板的标题里，页眉不放；别的有页眉的页面照旧 */}
-      {view.name !== 'board' && <Typography.Text className="app-header__project">{view.projectName}</Typography.Text>}
-      <Space className="app-header__actions" size={8} wrap>
-        {/* 更新只在这两种页面上有：初始化的三道检查只有初始化才做，别的页面上不能绕过去。 */}
-        {hasUpdate && onBoard && (
-          <Button type="primary" loading={busy} onClick={confirmUpdate}>
-            有更新
+      {/* 底铺满窗口；这一层最宽 1280、居中，和下面的内容对齐。 */}
+      <div className="app-header__inner">
+        <Brand />
+        {/* 看板上项目名放在看板的标题里，页眉不放；别的有页眉的页面照旧 */}
+        {view.name !== 'board' && <Typography.Text className="app-header__project">{view.projectName}</Typography.Text>}
+        <Space className="app-header__actions" size={8} wrap>
+          {/* 更新只在这两种页面上有：初始化的三道检查只有初始化才做，别的页面上不能绕过去。 */}
+          {hasUpdate && onBoard && (
+            <Button type="primary" loading={busy} onClick={confirmUpdate}>
+              有更新
+            </Button>
+          )}
+          <Button onClick={() => void onRefresh()} loading={manual}>
+            刷新
           </Button>
-        )}
-        <Button onClick={() => void onRefresh()} loading={manual}>
-          刷新
-        </Button>
-        <Button onClick={() => useStore.getState().openGuide()} data-testid="open-guide">
-          {guide.title}
-        </Button>
-        <ThemeSwitch />
-        <Dropdown menu={{ items, onClick }} trigger={['click']}>
-          <Button>切换目录 ▾</Button>
-        </Dropdown>
-      </Space>
-      {contextHolder}
+          <Button onClick={() => useStore.getState().openGuide()} data-testid="open-guide">
+            {guide.title}
+          </Button>
+          <ThemeSwitch />
+          <Dropdown menu={{ items, onClick }} trigger={['click']}>
+            <Button>切换目录 ▾</Button>
+          </Dropdown>
+        </Space>
+        {contextHolder}
+      </div>
     </header>
   );
 }

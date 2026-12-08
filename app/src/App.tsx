@@ -16,6 +16,7 @@ import {
 import { useStore, type View } from './store';
 import type { Page } from './theme/look';
 import { useApplyLook, useRememberLanding } from './theme/useLook';
+import { useScale } from './theme/useScale';
 
 /** 多久重读一次当前项目 */
 export const POLL_MS = 5000;
@@ -94,6 +95,8 @@ export default function App() {
   useApplyLook(page);
   // 启动完记一笔落在哪一页，下次打开的启动脚本才猜得准。
   useRememberLanding(page);
+  // 大屏上整页放大（body 的 zoom），窗口大小变了重算，回到入口页清掉。
+  useScale(page);
 
   return (
     <>

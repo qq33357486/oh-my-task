@@ -289,6 +289,55 @@ describe('页眉上的项目名', () => {
   });
 });
 
+describe('大屏放大', () => {
+  /** 测试环境里窗口多大是写死的，直接改属性。 */
+  const setViewport = (width: number, height: number) => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: height });
+  };
+  const zoom = () => document.body.style.zoom;
+  const fit = () => document.documentElement.style.getPropertyValue('--gd-fit');
+
+  afterEach(() => {
+    setViewport(1024, 768);
+  });
+
+  it.each<[number, number, string, string]>([
+    [3840, 2160, '2', '1px'],
+    [1920, 1080, '1.5', '1px'],
+    [1024, 768, '1', '0.8px'],
+    [1280, 720, '1', '1px'],
+    [2560, 720, '1', '1px'],
+  ])('%i×%i：进了项目放大 %s 倍，--gd-fit 是 %s；入口页不放大', async (width, height, scale, gdFit) => {
+    setViewport(width, height);
+    render(
+      <AntApp>
+        <App />
+      </AntApp>,
+    );
+    await screen.findAllByRole('button', { name: '开始享受' });
+    // 入口页不放大（它自己另有一套）
+    expect(zoom()).toBe('');
+
+    act(() => {
+      useStore.setState({ view: { name: 'board', projectName: 'proj-A' }, root: fakeDir('proj-A', { '.omt': {}, openspec: {} }) });
+    });
+    expect(zoom()).toBe(scale);
+    expect(fit()).toBe(gdFit);
+
+    // 窗口大小变了重算
+    setViewport(3840, 2160);
+    act(() => window.dispatchEvent(new Event('resize')));
+    expect(zoom()).toBe('2');
+    expect(fit()).toBe('1px');
+
+    // 回到入口页清掉
+    act(() => useStore.setState({ view: { name: 'no-project' } }));
+    await screen.findAllByRole('button', { name: '开始享受' });
+    expect(zoom()).toBe('');
+  });
+});
+
 describe('轮询', () => {
   it('页面可见时每 5 秒重读一次', async () => {
     await openProject({ '.omt': {}, openspec: {} }, { fake: true });

@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLayoutEffect } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import App from './App';
 import { initialState, useStore, type State, type View } from './store';
 import { INDEX_CSS as css, rulesOf, splitSelectors, withoutStates } from './test/css';
@@ -173,11 +173,19 @@ describe('样式表里没有空规则', () => {
       act(() => useStore.setState({ ...initialState, view, root: fakeDir('proj-A', PROJECT, { failOnWrite: true }), ...extra }));
     };
 
+    // 和 index.html、main.tsx 一个挂法：应用挂在 #root 里。高度的链连到了 #root 和 antd 的 <App> 包的那一层，
+    // 它们在 .app 外面；挂在别处，这两条规则在这里就对不上东西了。
+    const root = document.createElement('div');
+    root.id = 'root';
+    document.body.append(root);
+    onTestFinished(() => root.remove());
+
     // 入口页
     render(
       <Themed>
         <Probe />
       </Themed>,
+      { container: root },
     );
     collect();
     // 之后页面上每多一样、少一样、换个类名都再对一遍：弹层、折叠区是它们自己开的，不经过下面的代码。
@@ -229,10 +237,16 @@ describe('样式表里没有空规则', () => {
     await user.click(screen.getByRole('button', { name: 'd' }));
     await waitFor(() => expect(useStore.getState().detail).not.toBeNull());
 
-    // 使用说明；深色也走一帧
+    // 使用说明；浅色、深色各点一遍。data-look 写在 html 上，盯着 body 的那个看不到，所以点了就对一遍。
+    // 不靠上一条测试留下的那一档：乱序跑的时候它可能是深色。
     await user.click(screen.getByTestId('open-guide'));
     await user.click(screen.getByRole('button', { name: '回到看板' }));
+    await user.click(switchOption('浅色'));
+    collect();
+    expect(document.documentElement.getAttribute('data-look')).toBe('light');
     await user.click(switchOption('深色'));
+    collect();
+    expect(document.documentElement.getAttribute('data-look')).toBe('dark');
 
     watcher.disconnect();
     collect();

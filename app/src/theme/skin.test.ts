@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { INDEX_CSS as css, rulesOf } from '../test/css';
 
@@ -34,11 +36,11 @@ describe('样式的底', () => {
 
 describe('页眉和按钮的皮', () => {
   it('页眉自己换行：没有写死的高度', () => {
-    const header = rule('.app-header {');
-    expect(header).toContain('flex-wrap: wrap');
-    expect(header).toContain('min-height: 56px');
+    const inner = rule('.app-header__inner {');
+    expect(inner).toContain('flex-wrap: wrap');
+    expect(inner).toContain('min-height: 56px');
     // 只有 min-height，没有 height
-    expect(header.match(/(^|[^-])height:/)).toBeNull();
+    expect(inner.match(/(^|[^-])height:/)).toBeNull();
   });
 
   it('页眉是一条毛玻璃：半透明的底，底下透出光', () => {
@@ -63,6 +65,51 @@ describe('页眉和按钮的皮', () => {
 
   it('写死的浅色都换成变量了', () => {
     expect(css).not.toMatch(/#f5f6f8|#e8e9ec|#1f2329|#646a73|#8f959e|#f2f3f5|#f7f8fa|#fff1f0|#ffa39e|#a8071a/i);
+  });
+});
+
+describe('大屏放大的皮', () => {
+  it('内容最宽 1280、居中；页眉的底铺满，里面的东西也最宽 1280、居中', () => {
+    // 不在任何条件里的那一条（.app__content 还和页眉合写了一条，光按「包含」找会找错）
+    const plain = (selector: string) => rulesOf(css).filter((one) => one.selector === selector && one.conditions.length === 0);
+    for (const selector of ['.app__content', '.app-header__inner']) {
+      const blocks = plain(selector);
+      expect(blocks, selector).toHaveLength(1);
+      expect(blocks[0].body, selector).toContain('max-width: 1280px');
+      expect(blocks[0].body, selector).toContain('margin-inline: auto');
+      expect(blocks[0].body, selector).toContain('box-sizing: border-box');
+    }
+    // 入口页不限宽
+    expect(rule('.app--bare .app__content {')).toContain('max-width: none');
+  });
+
+  it('高度走百分比，不用 vh：放大是 body 的 zoom，vh 会被再乘一遍倍数', () => {
+    // 链一路连到应用上：中间隔着 #root 和 antd 的 <App> 包的那一层，少一环应用就撑不到一屏
+    const chain = rule("html[data-enter='project'],");
+    expect(chain).toContain("html[data-enter='project'] #root,");
+    expect(chain).toContain("html[data-enter='project'] #root > .ant-app {");
+    expect(chain).toContain('height: 100%');
+    expect(rule('.app:not(.app--bare) {')).toContain('min-height: 100%');
+    // 应用挂在 #root 里（main.tsx 找的就是这个 id）；.ant-app 是 antd 的 <App> 组件画的
+    expect(readFileSync(join(process.cwd(), 'index.html'), 'utf8')).toContain('<div id="root"></div>');
+    expect(readFileSync(join(process.cwd(), 'src/theme/Themed.tsx'), 'utf8')).toContain('<AntApp>');
+  });
+
+  it('进了项目的样式里一处 vw、vh 都没有（入口页自己的样式表不算）', () => {
+    const files = [
+      join(process.cwd(), 'src/index.css'),
+      join(process.cwd(), 'src/App.tsx'),
+      join(process.cwd(), 'src/main.tsx'),
+      ...['components', 'theme'].flatMap((dir) =>
+        readdirSync(join(process.cwd(), 'src', dir))
+          .filter((name) => /\.(tsx?|css)$/.test(name) && !/\.test\./.test(name))
+          .map((name) => join(process.cwd(), 'src', dir, name)),
+      ),
+    ];
+    expect(files.length).toBeGreaterThan(15);
+    for (const file of files) {
+      expect(`${file}\n${readFileSync(file, 'utf8')}`, file).not.toMatch(/\d(vw|vh|svh|lvh|dvh)\b/);
+    }
   });
 });
 

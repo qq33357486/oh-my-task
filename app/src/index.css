@@ -143,11 +143,20 @@ body {
   margin: 0;
 }
 
+/* 进了项目以后高度走百分比：放大是 body 的 zoom（长期决策 ADR 0009），vh 会被再乘一遍倍数。
+   链要一路连到应用上：中间隔着 #root，再隔着 antd 的 <App> 组件包的那一层（.ant-app），断了一环应用就撑不到一屏。
+   入口页自己的样式在 landing.css，这里不碰。 */
+html[data-enter='project'],
+html[data-enter='project'] body,
+html[data-enter='project'] #root,
+html[data-enter='project'] #root > .ant-app {
+  height: 100%;
+}
+
 /* ---------- 应用的外壳 ---------- */
 .app {
   position: relative;
   isolation: isolate;
-  min-height: 100vh;
   font-family: var(--font);
   font-size: 14px;
   line-height: 1.5;
@@ -155,6 +164,11 @@ body {
   text-align: left;
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
+}
+
+/* 进了项目：至少铺满一屏（上面的百分比链） */
+.app:not(.app--bare) {
+  min-height: 100%;
 }
 
 /* 背景的几团光：铺满，不接鼠标事件，压在内容底下。只在进了项目以后有。 */
@@ -178,30 +192,46 @@ body {
 }
 
 .app__content {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  /* 内容最宽 1280（小样的宽度，留白算在里面）；窗口更宽时居中、两边留空 */
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
   padding: 20px;
 }
 
-/* 入口页这几种情况不显示页眉，画面是整页的深色入口页：不留内边距，底色跟着变深。 */
+/* 入口页这几种情况不显示页眉，画面是整页的深色入口页：不留内边距、不限宽，底色跟着变深。 */
 .app--bare {
   background: #070b18;
 }
 
 .app--bare .app__content {
+  max-width: none;
   padding: 0;
 }
 
 /* ---------- 页眉 ---------- */
+/* 底铺满整个窗口；里面的东西最宽 1280、居中，和下面的内容对齐。 */
 .app-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-  min-height: 56px;
-  padding: 10px 20px;
   background: var(--bar);
   border-bottom: 1px solid var(--bar-line);
   -webkit-backdrop-filter: var(--glass);
   backdrop-filter: var(--glass);
+}
+
+.app-header__inner {
+  display: flex;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  width: 100%;
+  max-width: 1280px;
+  min-height: 56px;
+  margin-inline: auto;
+  padding: 10px 20px;
 }
 
 .app-header__project {
