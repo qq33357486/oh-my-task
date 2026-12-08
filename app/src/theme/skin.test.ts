@@ -33,3 +33,29 @@ describe('样式的底', () => {
     expect(rule('.app.app--booting {')).toContain('background: transparent');
   });
 });
+
+describe('页眉和按钮的皮', () => {
+  it('页眉自己换行：没有写死的高度', () => {
+    const header = rule('.app-header {');
+    expect(header).toContain('flex-wrap: wrap');
+    expect(header).toContain('min-height: 56px');
+    // 只有 min-height，没有 height
+    expect(header.match(/(^|[^-])height:/)).toBeNull();
+  });
+
+  it('按钮是胶囊；主按钮悬停时渐变不变、提亮 8%', () => {
+    expect(rule('.ant-btn.ant-btn-primary {')).toContain('border-radius: var(--btn-r)');
+    const hover = rule('.ant-btn.ant-btn-primary:not(:disabled):not(.ant-btn-disabled):hover');
+    expect(hover).toContain('background: var(--grad)');
+    expect(hover).toContain('filter: brightness(1.08)');
+  });
+
+  it('按钮的样式不挂在 .app 下面：弹窗里的按钮画在它外面', () => {
+    expect(css).not.toMatch(/\.app\s+\.ant-btn/);
+    expect(css).not.toMatch(/\.app\s+\.ant-drawer/);
+  });
+
+  it('写死的浅色都换成变量了', () => {
+    expect(css).not.toMatch(/#f5f6f8|#e8e9ec|#1f2329|#646a73|#8f959e|#f2f3f5|#f7f8fa|#fff1f0|#ffa39e|#a8071a/i);
+  });
+});

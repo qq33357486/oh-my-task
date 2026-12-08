@@ -22,7 +22,7 @@ export const SEEDS: Record<Look, Tokens> = {
     colorBgContainer: '#12141d',
     colorBgElevated: '#1a1d29',
     colorText: '#f4f6fb',
-    colorTextSecondary: '#aab1c6',
+    colorTextSecondary: '#b0b7cc',
     colorTextTertiary: '#969eb5',
     colorBorder: 'rgba(255,255,255,0.16)',
     colorBorderSecondary: 'rgba(255,255,255,0.09)',
@@ -38,8 +38,8 @@ export const SEEDS: Record<Look, Tokens> = {
     colorBgContainer: '#ffffff',
     colorBgElevated: '#ffffff',
     colorText: '#15182b',
-    colorTextSecondary: '#575d79',
-    colorTextTertiary: '#676d86',
+    colorTextSecondary: '#4e5470',
+    colorTextTertiary: '#5b6179',
     colorBorder: 'rgba(20,24,50,0.16)',
     colorBorderSecondary: 'rgba(20,24,50,0.09)',
     borderRadius: 12,
@@ -58,11 +58,13 @@ export const COMPONENTS: Record<Look, ThemeConfig['components']> = {
   dark: {
     Button: {
       ...PILL,
-      // 普通按钮悬停、按下：字和边线换成强调色
+      // 普通按钮悬停、按下：字和边线换成强调色，底不变
       defaultHoverColor: '#85a5ff',
       defaultActiveColor: '#85a5ff',
       defaultHoverBorderColor: '#85a5ff',
       defaultActiveBorderColor: '#85a5ff',
+      defaultHoverBg: 'var(--btn-bg)',
+      defaultActiveBg: 'var(--btn-bg)',
       // 主按钮悬停、按下的底：白字压得清楚的实色（页面上画的是渐变，见 index.css；这两个是样式没套上时的底）
       colorPrimaryHover: '#3d5be6',
       colorPrimaryActive: '#263ea0',
@@ -78,6 +80,8 @@ export const COMPONENTS: Record<Look, ThemeConfig['components']> = {
       defaultActiveColor: '#2f54eb',
       defaultHoverBorderColor: '#2f54eb',
       defaultActiveBorderColor: '#2f54eb',
+      defaultHoverBg: 'var(--btn-bg)',
+      defaultActiveBg: 'var(--btn-bg)',
       colorPrimaryHover: '#3d5be6',
       colorPrimaryActive: '#1d39c4',
       colorErrorHover: '#a8071a',

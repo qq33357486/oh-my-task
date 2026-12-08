@@ -98,6 +98,8 @@ export default function App() {
   return (
     <>
       <Layout className={page === 'entry' ? 'app app--bare' : page === 'booting' ? 'app app--booting' : 'app'}>
+        {/* 背景的几团光，压在内容底下；入口页没有。 */}
+        {page === 'project' && <div className="app__glow" aria-hidden="true" />}
         {page === 'project' && <Header />}
         <Layout.Content className="app__content">{content(view)}</Layout.Content>
         <BusyMask />
