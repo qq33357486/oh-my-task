@@ -1,6 +1,6 @@
 # antd 6：换深浅、按钮的颜色、画出来的类名；整页放大用 zoom
 
-> 来自 2026-12-09 的任务 `light-dark-and-waiting-first`，数和做法记在那个任务夹的 `design.md`（「实跑核实的事实」第 1 到 11 条、「9. 大屏放大」）。当时是 antd 6.7.2、React 19.3.1、`@rc-component/trigger` 3.10.1、Edge 158.0.4370.61。antd 升级以后这里可能过期，用之前抽查一条。
+> 来自 2026-12-09 的任务 `light-dark-and-waiting-first`（已归档，在 `openspec/changes/archive/2026-12-09-light-dark-and-waiting-first/`），数和做法记在那个任务夹的 `design.md`（「实跑核实的事实」第 1 到 11 条、「9. 大屏放大」）。当时是 antd 6.7.2、React 19.3.1、`@rc-component/trigger` 3.10.1、Edge 158.0.4370.61。antd 升级以后这里可能过期，用之前抽查一条。
 
 ## 换深浅：换算法和种子，不重新生成样式
 
@@ -47,7 +47,7 @@ antd 6 的按钮在悬停、按下时换颜色（看 `antd/es/button/style/token
 - 这一段的样式里不能写 `vw`、`vh`，会被再乘一遍倍数。`app/src/theme/skin.test.ts` 盯着进了项目的样式里一处都没有。
 - 高度不能用 `vh`，用百分比，链上每一层都要连着：`html`、`body`、`#root`、`#root > .ant-app` 都是 `height: 100%`，应用根元素 `min-height: 100%`。少一层（`#root`、antd 的 `<App>` 包的那一层容易漏），内容不到一屏的页面就只到自己内容那么高，背景的光只有一截。拿内容最少的那个页面（出错页）在真实浏览器里量应用是不是正好窗口那么大。
 - 真浏览器里 `zoom` 只留 6 位有效数字（`1.23456789` 读回来是 `1.23457`；1366×768 算出来的 1.0666666666666667 读回来是 `1.06667`）。jsdom 是原样留着的，所以测试里比的数和真浏览器里量的不是同一个写法，差的那点看不出来。
-- 在隔离的无头 Edge 里量了 22 档窗口（320 宽到 4K），每一档的倍数、居中、铺满都对，数在那个任务夹的 `design.md`「9. 大屏放大」和 `tasks.md`「独立验收的记录」。
+- 在隔离的无头 Edge 里量了 22 档窗口（320 宽到 4K），每一档的倍数、居中、铺满都对，数在 `openspec/changes/archive/2026-12-09-light-dark-and-waiting-first/` 的 `design.md`「9. 大屏放大」和 `tasks.md`「独立验收的记录」。
 
 ## 两份一样的逻辑怎么钉在一起
 

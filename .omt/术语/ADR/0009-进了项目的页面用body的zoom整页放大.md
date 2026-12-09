@@ -17,4 +17,4 @@
 
 ## 出处
 
-任务夹 `openspec/changes/light-dark-and-waiting-first/` 的 proposal.md「定下的几条」第 1 条、design.md「9. 大屏放大」和「Context」里「实跑核实的事实」第 3 条。
+任务夹 `openspec/changes/archive/2026-12-09-light-dark-and-waiting-first/`（2026-12-09 人类验收通过、已归档）的 proposal.md「定下的几条」第 1 条、design.md「9. 大屏放大」和「Context」里「实跑核实的事实」第 3 条。
