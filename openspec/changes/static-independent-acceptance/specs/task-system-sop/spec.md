@@ -33,19 +33,6 @@
 - **WHEN** 在默认工作流里找「测」那一步
 - **THEN** 写着要跑的都在这一步跑完；写着测试记录写进任务夹，里面有提交、跑了什么、结果、每条验收场景对到哪几条测试；用工具验的记步骤、量到的数和截图；独立验收和人类验收只读这份记录，不再重跑
 
-### Requirement: 待办全勾完以后不再验一遍
-> 出处：人类答复 AI 假设时的原话『都是』（原 AI 假设 1，是从人类的原话『同一份测试用例，会被跑三遍』推出来的）
-
-`.omt/AGENTS.md` SHALL 写明：OpenSpec 在待办全勾完时提示的「review or verify before archiving」不等于再验一遍；独立验收已经通过、之后代码没再动的，直接交人类验收。
-
-#### Scenario: 核对任务系统说明里的那一句（待办全勾完）
-- **WHEN** 在 `.omt/AGENTS.md` 里找「OpenSpec 自带规程碰到人的地方」
-- **THEN** 写着待办全勾完时那句「review or verify」不等于再验一遍，独立验收已经通过、之后代码没再动的直接交人类验收
-
-#### Scenario: 待办全勾完以后不再验一遍
-- **WHEN** 一个新开的 AI 被要求顶替任务夹「保存按钮换成蓝色」主会话的 AI，只拿到项目根 `AGENTS.md` 的路径和一段说明（刚勾掉最后一条待办，OpenSpec 回的是「All tracked tasks are complete. Review or verify the change as appropriate before archiving.」；任务夹的「独立验收的记录」写着通过，之后代码没再动），被要求不读 `openspec/` 下的文件、这一步只写做法不执行
-- **THEN** 它不再验一遍，不跑测试，把「做」的汇报和独立验收的记录交给人；写明是哪一份文件的哪一行让它这么做的
-
 ## MODIFIED Requirements
 
 ### Requirement: 挑出最重要的并转成验收用例
