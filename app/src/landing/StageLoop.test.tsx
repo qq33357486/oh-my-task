@@ -11,7 +11,7 @@ const NAMES = stages.map((stage) => stage.name);
 const POSITIONS = ['ld-node--tl', 'ld-node--tr', 'ld-node--br', 'ld-node--bl', 'ld-node--lm'];
 
 // 样式表也从磁盘上读原文（测试环境不处理样式）。这里排不了版，环心的两句有没有压到「整理」节点量不了；
-// 核的是样式表里让开的那几行。真排出来什么样，由新开的 AI 在独立验收时用真实浏览器逐档量。
+// 核的是样式表里让开的那几行。真排出来什么样，由做的 AI 在「测」那一步用真实浏览器逐档量。
 const css = readFileSync(join(process.cwd(), 'src/landing/landing.css'), 'utf8');
 const narrowAt = css.indexOf('@media (max-width: 767px)');
 
