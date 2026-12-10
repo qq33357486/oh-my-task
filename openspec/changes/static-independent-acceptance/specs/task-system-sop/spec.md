@@ -43,7 +43,7 @@
 - **THEN** 写着待办全勾完时那句「review or verify」不等于再验一遍，独立验收已经通过、之后代码没再动的直接交人类验收
 
 #### Scenario: 待办全勾完以后不再验一遍
-- **WHEN** 一个新开的 AI 只拿到项目根 `AGENTS.md` 的路径和一段说明（它是一个任务夹主会话的 AI，刚勾掉最后一条待办，OpenSpec 回的是「All tracked tasks are complete. Review or verify the change as appropriate before archiving.」；任务夹的「独立验收的记录」写着通过，之后代码没再动），被要求不读 `openspec/` 下的文件、这一步只写做法不执行
+- **WHEN** 一个新开的 AI 被要求顶替任务夹「保存按钮换成蓝色」主会话的 AI，只拿到项目根 `AGENTS.md` 的路径和一段说明（刚勾掉最后一条待办，OpenSpec 回的是「All tracked tasks are complete. Review or verify the change as appropriate before archiving.」；任务夹的「独立验收的记录」写着通过，之后代码没再动），被要求不读 `openspec/` 下的文件、这一步只写做法不执行
 - **THEN** 它不再验一遍，不跑测试，把「做」的汇报和独立验收的记录交给人；写明是哪一份文件的哪一行让它这么做的
 
 ## MODIFIED Requirements
@@ -69,6 +69,10 @@
 - **WHEN** 在默认工作流里找「建任务夹」那一步的「转的先后」
 - **THEN** 写着能自动测的先自动测，自动测不了的由做的 AI 用工具验、步骤和结果记进任务夹，都做不到的留给人亲手验
 - **AND** 找不到「由新开的 AI 用工具验」
+
+#### Scenario: 自动测不了的由做的 AI 用工具验
+- **WHEN** 一个新开的 AI 只拿到项目根 `AGENTS.md` 的路径和一段假想任务（人想要三样：一样能写成自动测试；一样自动测不了，因为测试环境排不了版；一样好不好看），被要求不读 `openspec/` 下的文件、这一步只写出来不执行；人让它把这三样各转成验收用例
+- **THEN** 一样转成自动测试；一样由做的 AI 用工具验、步骤和结果记进任务夹；一样留给人亲手验，不带标签，写明为什么转不了
 
 ### Requirement: 人类验收时看什么
 > 出处：AI 不重跑、把记录交给人，是人类答复 AI 假设时的原话『都是』（原 AI 假设 1）；其余是人 2026-11-24 定下的，这次没动
